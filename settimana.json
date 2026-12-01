@@ -1,10 +1,9 @@
 {
-  "aggiornato": "2026-11-26T13:02:03.443Z",
+  "aggiornato": "2026-12-01T08:19:19.721Z",
   "giorni": [],
   "giornoFisso": 5,
   "giornoFisso2": -1,
   "saltati": [
-    "2026-11-27",
     "2026-12-11",
     "2026-12-18",
     "2026-12-25",
@@ -58,7 +57,7 @@
       "peso": "700 g",
       "disponibile": true,
       "unoSolo": false,
-      "massimo": 15,
+      "massimo": 10,
       "foto": ""
     },
     {
@@ -194,6 +193,14 @@
       "foto": ""
     },
     {
+      "id": "cavolfiore",
+      "nome": "Cavolfiore",
+      "peso": "1 pz",
+      "disponibile": true,
+      "unoSolo": false,
+      "foto": ""
+    },
+    {
       "id": "zucca",
       "nome": "Zucca butternut",
       "peso": "1 -2 pz",
@@ -278,14 +285,6 @@
       "nome": "Broccolo siciliano",
       "peso": "1 pz",
       "disponibile": false,
-      "unoSolo": false,
-      "foto": ""
-    },
-    {
-      "id": "cavolfiore",
-      "nome": "Cavolfiore",
-      "peso": "1 pz",
-      "disponibile": true,
       "unoSolo": false,
       "foto": ""
     },
