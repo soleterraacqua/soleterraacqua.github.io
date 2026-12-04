@@ -32,7 +32,7 @@ const PRESERVES_STORAGE_KEY = "sole-terra-acqua-conserve";
 // e' l'unico posto che vedono tutti i clienti. La dashboard lo riscrive su GitHub.
 // deve essere uguale al numero di CACHE_NAME in sw.js e al ?v= di app.js/styles.css in index.html:
 // si alzano tutti insieme a ogni pubblicazione
-const VERSIONE_SITO = 93;
+const VERSIONE_SITO = 94;
 const SITO_REPO = "soleterraacqua/soleterraacqua.github.io";
 const SETTIMANA_FILE = "settimana.json";
 const SETTIMANA_COPIA_KEY = "sole-terra-acqua-settimana";
@@ -3749,8 +3749,10 @@ function renderDashboard(filter = state.orderFilter || "all") {
   $("#statOrders").textContent = dellaGiornata.length;
   $("#statOrdersNota").textContent = tutte ? "di tutte le giornate" : `su ${posti} posti per giornata${consegnati ? ` · ${consegnati} consegnati` : ""}`;
   $("#statRevenueTitolo").textContent = tutte ? "INCASSO TOTALE" : giorno < oggiLocale() ? "INCASSO" : "INCASSO PREVISTO";
-  $("#statRevenue").textContent = money(dellaGiornata.reduce((sum, order) => sum + Number(order.total || 0), 0));
-  $("#statRevenueNota").textContent = tutte ? "da tutti gli ordini" : `dagli ordini di ${giornoCorto(giorno).toLowerCase()}`;
+  const incasso = incassoNetto(dellaGiornata);
+  $("#statRevenue").textContent = money(incasso.totale);
+  $("#statRevenueNota").textContent = (tutte ? "da tutti gli ordini" : `dagli ordini di ${giornoCorto(giorno).toLowerCase()}`)
+    + (incasso.uova ? ` · uova al netto: ${money(incasso.nettoUova)}` : "");
   $("#statExtra").textContent = dellaGiornata.filter(order => order.area !== "Viterbo").length;
   $("#statClienti").textContent = Object.keys(state.customers).length;
   $("#ordiniEyebrow").textContent = cercato ? "RICERCA IN TUTTE LE GIORNATE" : tutte ? "TUTTI GLI ORDINI" : `ORDINI DI ${formatDate(giorno)}`;
@@ -3782,6 +3784,20 @@ function renderDashboard(filter = state.orderFilter || "all") {
 const PREZZO_UOVO_KEY = "sole-terra-acqua-prezzo-uovo";
 const uovaDellOrdine = order => Math.max(0, Math.floor(Number(order?.uova?.quantita) || 0));
 const testoUova = quante => `${quante} ${quante === 1 ? "uovo" : "uova"}`;
+// v94: le uova le compro (7 € ogni 30) e le rivendo: nell'incasso della dashboard (giornata e TOTALE) delle uova conto
+// solo il netto, cioe' quello che il cliente le paga meno quello che le ho pagate io. Il totale dell'ordine non cambia.
+const COSTO_UOVA = { euro: 7, uova: 30 };
+const costoUova = quante => quante * COSTO_UOVA.euro / COSTO_UOVA.uova;
+const incassoNetto = ordini => {
+  const uova = ordini.reduce((somma, order) => somma + uovaDellOrdine(order), 0);
+  const pagate = ordini.reduce((somma, order) => somma + (uovaDellOrdine(order) ? Number(order.uova?.prezzo) || 0 : 0), 0);
+  const tondo2 = valore => Math.round(valore * 100) / 100;
+  return {
+    totale: tondo2(ordini.reduce((somma, order) => somma + Number(order.total || 0), 0) - costoUova(uova)),
+    uova,
+    nettoUova: tondo2(pagate - costoUova(uova))
+  };
+};
 const prezzoInCifre = valore => (Number(valore) || 0).toFixed(2).replace(".", ",");
 const uovaInCorso = { id: "", prezzoToccato: false };
 
