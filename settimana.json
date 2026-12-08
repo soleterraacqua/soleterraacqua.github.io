@@ -1,23 +1,23 @@
 {
-  "aggiornato": "2026-12-04T13:59:29.687Z",
+  "aggiornato": "2026-12-08T08:03:50.899Z",
   "giorni": [],
-  "giornoFisso": 5,
+  "giornoFisso": 4,
   "giornoFisso2": -1,
   "saltati": [
-    "2026-12-18",
-    "2026-12-25",
-    "2027-01-01",
-    "2027-01-08",
-    "2027-01-15"
+    "2026-12-17",
+    "2026-12-24",
+    "2026-12-31",
+    "2027-01-07",
+    "2027-01-14"
   ],
   "prodotti": [
     {
       "id": "cavolo-nero",
       "nome": "Cavolo nero",
       "peso": "700/800 g",
-      "disponibile": false,
+      "disponibile": true,
       "unoSolo": false,
-      "massimo": 12,
+      "massimo": 9,
       "foto": ""
     },
     {
@@ -181,7 +181,7 @@
       "id": "cavolo-cappuccio-viola",
       "nome": "Cavolo cappuccio viola",
       "peso": "1 pz",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "foto": ""
     },
@@ -189,7 +189,7 @@
       "id": "verza",
       "nome": "Verza",
       "peso": "1 pz",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "foto": ""
     },
