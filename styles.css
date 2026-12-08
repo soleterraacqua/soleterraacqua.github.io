@@ -2093,6 +2093,13 @@ body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-o
 .natale .hero-extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 /* telefoni stretti: il testo dei due riquadri va a capo invece di finire sotto la freccia */
 @media (max-width: 360px) { .natale .hero-conserve-testo strong, .natale .hero-conserve-testo span { white-space: normal; } .natale .hero-conserve-testo strong { line-height: 1.1; } }
+/* telefoni: con due riquadri nell apertura il titolo sale; la scheda KM 0 si fa piu piccola e i riquadri piu vicini, cosi non lo copre */
+@media (max-width: 700px) {
+  .natale .hero-extra { margin-top: 20px; gap: 16px; }
+  .natale .hero-proof { min-height: 0; padding: 9px 14px; gap: 10px; }
+  .natale .hero-proof strong { font-size: 1.3rem; }
+  .natale .hero-proof span { font-size: .62rem; line-height: 1.35; }
+}
 .hero-regali { padding-left: 98px; border-color: rgba(255,214,140,.9); background: linear-gradient(180deg, #fffaf0 0%, #f9e9d0 100%); }
 .hero-regali::before { border-color: rgba(255,214,140,.55); }
 .hero-regali-foto { position: absolute; left: 10px; top: 50%; width: 76px; height: 76px; transform: translateY(-50%) rotate(-4deg); border-radius: 16px; overflow: hidden; border: 3px solid #fffaf0; box-shadow: 0 8px 18px rgba(0,0,0,.28); }
