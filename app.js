@@ -2242,7 +2242,7 @@ function confirmOrder() {
   clearTimeout(showToast.timer);
   $("#toast").classList.remove("show");
   // nessuna conserva nel carrello: prima di confermare gliele propongo una volta
-  if (!pezziConserve() && !(state.regali || []).length && conserveInVendita().length && !state.conserveProposte) {
+  if (!pezziConserve() && conserveInVendita().length && !state.conserveProposte) {
     apriPopupConserve();
     return;
   }
@@ -5706,11 +5706,12 @@ function openInitialRoute() {
 }
 
 // ---------- Natale (v95): pacchi regalo composti dal cliente ----------
-// 3, 4 o 5 conserve a scelta (anche uguali), ognuna al suo prezzo di sempre: la confezione e' in omaggio (08/12);
+// 3, 4 o 5 conserve a scelta (anche uguali) a prezzo fisso: 18, 24 o 30 € (6 € a vasetto), la confezione e' in omaggio (08/12);
 // in piu' una pasta a scelta a 7 €,
 // chiusa dentro il cellophane con le conserve. I pacchi finiti restano in state.regali (anche ricaricando la pagina):
 // si ordinano da soli su WhatsApp oppure entrano nell'ordine della cassetta (riepilogo, messaggio e totale).
 const REGALO_TAGLI = [3, 4, 5];
+const PREZZI_REGALO = { 3: 18, 4: 24, 5: 30 };
 const PREZZO_PASTA_REGALO = 7;
 const PASTE_REGALO = [
   { id: "paccheri-rigati", nome: "Paccheri rigati", info: "350 g" },
@@ -5755,11 +5756,8 @@ state.regali = (() => {
 })();
 const salvaRegali = () => { try { localStorage.setItem(REGALI_KEY, JSON.stringify(state.regali)); } catch (_) {} };
 const pezziRegalo = r => Object.values(r.conserve).reduce((somma, n) => somma + n, 0);
-// il pacco costa quanto le conserve prese una per una (prezzo di oggi), piu' la pasta se c'e'
-const prezzoRegalo = r => Object.entries(r.conserve || {}).reduce((somma, [id, n]) => somma + (conservaDaId(id)?.prezzo || 0) * n, 0) + (r.pasta ? PREZZO_PASTA_REGALO : 0);
-// il prezzo piu' basso di un pacco da N conserve (tutte della conserva che costa meno)
-// (0 finche' i prezzi delle conserve non sono arrivati da settimana.json: niente "da ∞ €")
-const prezzoMinimoRegalo = quante => { const prezzi = conserveInVendita().map(conserva => conserva.prezzo); return prezzi.length ? quante * Math.min(...prezzi) : 0; };
+// il pacco ha il suo prezzo fisso (18, 24 o 30 €), piu' la pasta se c'e'
+const prezzoRegalo = r => (PREZZI_REGALO[r.quante] || 0) + (r.pasta ? PREZZO_PASTA_REGALO : 0);
 const costoRegali = () => (state.regali || []).reduce((somma, r) => somma + prezzoRegalo(r), 0);
 const conservaDaId = id => CONSERVE.find(conserva => conserva.id === id);
 const nomePasta = id => PASTE_REGALO.find(pasta => pasta.id === id)?.nome || id;
@@ -5809,10 +5807,10 @@ function renderRegalo() {
   const pieno = pezzi >= Math.max(...REGALO_TAGLI);
   $("#regaloAnteprima").innerHTML = disegnoPacco(regalo);
   $("#regaloRiassunto").innerHTML = `Pacco da <strong>${regalo.quante} conserve</strong>${regalo.pasta ? ` + <strong>${escapeHtml(nomePasta(regalo.pasta).toLowerCase())}</strong>` : ""}`;
-  $("#regaloPrezzo").textContent = pezzi ? money(prezzoRegalo(regalo)) : prezzoMinimoRegalo(regalo.quante) ? `da ${money(prezzoMinimoRegalo(regalo.quante) + (regalo.pasta ? PREZZO_PASTA_REGALO : 0))}` : "";
+  $("#regaloPrezzo").textContent = money(prezzoRegalo(regalo));
   $("#regaloTagli").innerHTML = REGALO_TAGLI.map(quante => `
     <button type="button" role="radio" aria-checked="${regalo.quante === quante}" class="${regalo.quante === quante ? "scelto" : ""}" data-regalo-taglio="${quante}">
-      <strong>${quante}</strong><span>CONSERVE</span><small>${prezzoMinimoRegalo(quante) ? `da ${money(prezzoMinimoRegalo(quante))}` : "&nbsp;"}</small>
+      <strong>${quante}</strong><span>CONSERVE</span><small>${money(PREZZI_REGALO[quante])}</small>
     </button>`).join("");
   $("#regaloContatore").textContent = `${pezzi} di ${regalo.quante}`;
   $("#regaloContatore").className = pezzi === regalo.quante ? "fatto" : "";
@@ -5821,7 +5819,7 @@ function renderRegalo() {
     return `
       <div class="regalo-conserva${n ? " presa" : ""}" style="--tinta:${conserva.tinta}">
         <img src="${conserva.foto}" alt="" loading="lazy">
-        <p>${escapeHtml(conserva.nome)}<small>${escapeHtml(conserva.peso.split(" · ")[0])} · <strong>${money(conserva.prezzo)}</strong></small></p>
+        <p>${escapeHtml(conserva.nome)}<small>${escapeHtml(conserva.peso.split(" · ")[0])}</small></p>
         <div class="regalo-passi">
           <button type="button" data-regalo-meno="${conserva.id}" aria-label="Togli ${escapeHtml(conserva.nome)}" ${n ? "" : "disabled"}>−</button>
           <b aria-live="polite">${n}</b>
