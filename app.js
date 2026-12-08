@@ -5758,7 +5758,8 @@ const pezziRegalo = r => Object.values(r.conserve).reduce((somma, n) => somma + 
 // il pacco costa quanto le conserve prese una per una (prezzo di oggi), piu' la pasta se c'e'
 const prezzoRegalo = r => Object.entries(r.conserve || {}).reduce((somma, [id, n]) => somma + (conservaDaId(id)?.prezzo || 0) * n, 0) + (r.pasta ? PREZZO_PASTA_REGALO : 0);
 // il prezzo piu' basso di un pacco da N conserve (tutte della conserva che costa meno)
-const prezzoMinimoRegalo = quante => quante * Math.min(...conserveInVendita().map(conserva => conserva.prezzo));
+// (0 finche' i prezzi delle conserve non sono arrivati da settimana.json: niente "da ∞ €")
+const prezzoMinimoRegalo = quante => { const prezzi = conserveInVendita().map(conserva => conserva.prezzo); return prezzi.length ? quante * Math.min(...prezzi) : 0; };
 const costoRegali = () => (state.regali || []).reduce((somma, r) => somma + prezzoRegalo(r), 0);
 const conservaDaId = id => CONSERVE.find(conserva => conserva.id === id);
 const nomePasta = id => PASTE_REGALO.find(pasta => pasta.id === id)?.nome || id;
@@ -5808,10 +5809,10 @@ function renderRegalo() {
   const pieno = pezzi >= Math.max(...REGALO_TAGLI);
   $("#regaloAnteprima").innerHTML = disegnoPacco(regalo);
   $("#regaloRiassunto").innerHTML = `Pacco da <strong>${regalo.quante} conserve</strong>${regalo.pasta ? ` + <strong>${escapeHtml(nomePasta(regalo.pasta).toLowerCase())}</strong>` : ""}`;
-  $("#regaloPrezzo").textContent = pezzi ? money(prezzoRegalo(regalo)) : `da ${money(prezzoMinimoRegalo(regalo.quante) + (regalo.pasta ? PREZZO_PASTA_REGALO : 0))}`;
+  $("#regaloPrezzo").textContent = pezzi ? money(prezzoRegalo(regalo)) : prezzoMinimoRegalo(regalo.quante) ? `da ${money(prezzoMinimoRegalo(regalo.quante) + (regalo.pasta ? PREZZO_PASTA_REGALO : 0))}` : "";
   $("#regaloTagli").innerHTML = REGALO_TAGLI.map(quante => `
     <button type="button" role="radio" aria-checked="${regalo.quante === quante}" class="${regalo.quante === quante ? "scelto" : ""}" data-regalo-taglio="${quante}">
-      <strong>${quante}</strong><span>CONSERVE</span><small>da ${money(prezzoMinimoRegalo(quante))}</small>
+      <strong>${quante}</strong><span>CONSERVE</span><small>${prezzoMinimoRegalo(quante) ? `da ${money(prezzoMinimoRegalo(quante))}` : "&nbsp;"}</small>
     </button>`).join("");
   $("#regaloContatore").textContent = `${pezzi} di ${regalo.quante}`;
   $("#regaloContatore").className = pezzi === regalo.quante ? "fatto" : "";
