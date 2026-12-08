@@ -32,7 +32,7 @@ const PRESERVES_STORAGE_KEY = "sole-terra-acqua-conserve";
 // e' l'unico posto che vedono tutti i clienti. La dashboard lo riscrive su GitHub.
 // deve essere uguale al numero di CACHE_NAME in sw.js e al ?v= di app.js/styles.css in index.html:
 // si alzano tutti insieme a ogni pubblicazione
-const VERSIONE_SITO = 94;
+const VERSIONE_SITO = 95;
 const SITO_REPO = "soleterraacqua/soleterraacqua.github.io";
 const SETTIMANA_FILE = "settimana.json";
 const SETTIMANA_COPIA_KEY = "sole-terra-acqua-settimana";
@@ -344,7 +344,7 @@ const olioInVendita = () => OLIO_SUL_SITO && olioDaProporre();
 const prezzoLatta = () => Math.round(OLIO.litri * OLIO.prezzoLitro * 100) / 100;
 const costoOlio = () => state.olio * prezzoLatta();
 const latte = quante => `${quante} ${quante === 1 ? "latta" : "latte"} da ${OLIO.litri} L`;
-const total = () => costoCassette() + state.deliveryFee + costoConserve() + costoOlio();
+const total = () => costoCassette() + state.deliveryFee + costoConserve() + costoOlio() + costoRegali();   // natale: + i pacchi regalo
 
 // tutte le cassette dell'ordine, con quella aperta aggiornata a come e' adesso
 function cassetteOrdine() {
@@ -1415,10 +1415,13 @@ function updateSummary() {
   $("#summaryTotal").textContent = money(total());
   $("#mobileTotal").textContent = money(total());
   $("#mobileQuotaTitolo").textContent = due ? "2 CASSETTE" : "CASSETTA";
-  $("#mobileQuota").textContent = `${prodottiTotali()} prodotti${pezzi ? ` + ${pezzi} ${pezzi === 1 ? "conserva" : "conserve"}` : ""}${state.olio ? " + olio" : ""}`;
+  $("#mobileQuota").textContent = `${prodottiTotali()} prodotti${pezzi ? ` + ${pezzi} ${pezzi === 1 ? "conserva" : "conserve"}` : ""}${state.olio ? " + olio" : ""}${(state.regali || []).length ? ` + ${state.regali.length} ${state.regali.length === 1 ? "pacco regalo" : "pacchi regalo"}` : ""}`;
   $("#summaryConserveRiga").hidden = !pezzi;
   $("#summaryConserve").textContent = `${pezzi} · ${money(costoConserve())}`;
   $("#summaryOlioRiga").hidden = !state.olio;
+  const nRegali = (state.regali || []).length;
+  $("#summaryRegaliRiga").hidden = !nRegali;
+  $("#summaryRegali").textContent = `${nRegali} · ${money(costoRegali())}`;
   const pieno = due || prodottiTotali() + pezzi + state.olio > 0;
   $$("[data-svuota-carrello]").forEach(pulsante => { pulsante.hidden = !pieno; });
   $("#summaryOlio").textContent = `${latte(state.olio).toUpperCase()} · ${money(costoOlio())}`;
@@ -1540,6 +1543,7 @@ function changeConserva(id, delta) {
 
 // le conserve si aggiungono alla cassetta, in fondo alla scelta dei prodotti
 function renderConserveCarrello() {
+  renderRegalo();
   const blocco = $("#conserveCarrello");
   if (!blocco) return;
   const inVendita = conserveInVendita();
@@ -1854,11 +1858,14 @@ function setupDatesAndTimes() {
   const giorni = giorniPrenotabili();
   state.firmaGiorni = `${oggiLocale()}|${giorni.join()}`;
   aggiornaOrdiniAperti();
-  if (!giorni.includes(state.selectedDate)) state.selectedDate = giorni[0] || "";
+  // v95: con dei pacchi regalo nel carrello propongo il primo giorno in cui li consegno
+  const conRegali = (state.regali || []).length > 0;
+  if (!giorni.includes(state.selectedDate)) state.selectedDate = (conRegali && giorni.find(giornoDeiRegali)) || giorni[0] || "";
   $("#dateChoices").innerHTML = giorni.length
     ? giorni.map((value, index) => {
       const day = new Date(`${value}T12:00:00`).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
-      return `<label><input type="radio" name="deliveryDate" value="${value}" ${value === state.selectedDate ? "checked" : ""}><span>${day}<small>${index === 0 ? "PROSSIMA CONSEGNA" : "DISPONIBILE"}</small></span></label>`;
+      const nota = conRegali && !giornoDeiRegali(value) ? "NO PACCHI REGALO" : index === 0 ? "PROSSIMA CONSEGNA" : "DISPONIBILE";
+      return `<label><input type="radio" name="deliveryDate" value="${value}" ${value === state.selectedDate ? "checked" : ""}><span>${day}<small>${nota}</small></span></label>`;
     }).join("")
     : `<p class="date-empty">Sto preparando il calendario delle prossime consegne. Torna a trovarmi tra poco, oppure scrivimi su WhatsApp.</p>`;
 
@@ -1970,7 +1977,7 @@ async function tieniPosto() {
 function corpoConferma(order, inviato = false) {
   const verdure = {};
   (order.cassette || []).forEach(cassetta => (cassetta.items || []).forEach(item => { verdure[item.id] = (verdure[item.id] || 0) + (item.quantity || 1); }));
-  const ordine = { ...order, cliente: customerKeyFromOrder(order) };
+  const ordine = { ...order, cliente: customerKeyFromOrder(order), notes: noteConRegali(order) };
   return { azione: "conferma", id: order.id, giorno: order.date, fascia: order.deliveryWindow, zona: order.area, verdure, ordine, ...(inviato ? { inviato: true } : {}) };
 }
 
@@ -2020,6 +2027,12 @@ function validateDelivery() {
     showToast("Il giorno che avevi scelto non è più disponibile: scegline un altro.");
     return false;
   }
+  // v95: i pacchi regalo li consegno solo fino al 23 dicembre
+  if ((state.regali || []).length && !giornoDeiRegali(state.selectedDate)) {
+    showToast(regaliChiusi() ? "Gli ordini dei pacchi regalo di Natale sono chiusi: togli i pacchi dal carrello per ordinare la cassetta." : `I pacchi regalo li consegno ${testoGiorniRegali()}: scegli uno di questi giorni.`, 6000);
+    $("#dateChoices").scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  }
   if (!state.area) {
     showToast("Prima dimmi dove consegno.");
     $("#areaChoices").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2059,11 +2072,13 @@ function renderCheckout() {
       ${conserveOrdinate().map(item => `<span>🫙 ${item.quantita}× ${item.nome.toUpperCase()}</span>`).join("")}
       ${due && state.olio ? `<b class="checkout-cassetta">OLIO</b>` : ""}
       ${state.olio ? `<span>🫒 ${state.olio}× OLIO · LATTA ${OLIO.litri} L</span>` : ""}
+      ${state.regali.map((r, i) => `<span>🎁 PACCO REGALO${state.regali.length > 1 ? ` ${i + 1}` : ""} · ${escapeHtml(testoRegalo(r).toUpperCase())}</span>`).join("")}
     </div>
     <div class="checkout-detail">
       <div><small>${due ? "CASSETTE" : "CASSETTA"}</small><strong>${cassette.map(cassetta => `${BOXES[cassetta.box].label} · ${cassetta.selectionOrder.length} PRODOTTI`).join("<br>")}</strong></div>
       ${pezziConserve() ? `<div><small>CONSERVE</small><strong>${pezziConserve()} ${pezziConserve() === 1 ? "VASETTO" : "VASETTI"} · ${money(costoConserve())}</strong></div>` : ""}
       ${state.olio ? `<div><small>OLIO</small><strong>${latte(state.olio).toUpperCase()} · ${money(costoOlio())}</strong></div>` : ""}
+      ${state.regali.length ? `<div><small>REGALI</small><strong>${state.regali.length} ${state.regali.length === 1 ? "PACCO" : "PACCHI"} · ${money(costoRegali())}</strong></div>` : ""}
       <div><small>CONSEGNA</small><strong>${formatDate(state.orderData.date)}<br>${state.orderData.time}</strong></div>
       <div><small>CLIENTE</small><strong>${escapeHtml(state.orderData.fullName)}<br>${escapeHtml(state.orderData.phone)}</strong></div>
       <div><small>INDIRIZZO</small><strong>${escapeHtml(state.orderData.address)}<br>${escapeHtml(state.orderData.area)}</strong></div>
@@ -2128,6 +2143,7 @@ function buildWhatsAppUrl(orderInput) {
     ...righeCassette,
     // le righe facoltative entrano solo se ci sono: una riga vuota in mezzo lascerebbe un buco nel messaggio
     ...(conserve ? [`🫙 Conserve: ${conserve}`] : []),
+    ...righeRegali(order ? order.regali || [] : state.regali || []),
     ...(olio ? [`🫒 Olio: ${latte(olio)}`] : []),
     ...(notes ? [`📝 ${notes}`] : []),
     "",
@@ -2328,6 +2344,7 @@ function creaOrdine(orderId, origine) {
   order.phone = state.orderData.phone;
   order.items = cassette.flatMap(cassetta => cassetta.items);
   order.conserve = conserveOrdinate();
+  order.regali = state.regali.map(r => ({ ...r, conserve: { ...r.conserve } }));
   order.olio = state.olio;
   order.notes = state.orderData.notes || "";
   order.loyaltyCredited = false;
@@ -2371,6 +2388,7 @@ function inviaOrdine() {
   $("#successWhatsapp").href = whatsappUrl;
   showToast("Ultimo passo: su WhatsApp premi il tasto verde INVIA.", 6000);
   svuotaCarrello();
+  if (state.regali.length) { state.regali = []; salvaRegali(); renderRegalo(); }
 }
 
 // il cliente risponde "si', l'ho inviato": grazie e riepilogo della consegna
@@ -3728,7 +3746,7 @@ function renderDashboard(filter = state.orderFilter || "all") {
           <span class="order-customer"><strong>${escapeHtml(order.name)}</strong><small>${cercato ? `${escapeHtml(giornoCorto(order.date))} · ` : ""}#${order.id} · ${escapeHtml(customerDisplayPhone(order.phone))} · ${points} ${points === 1 ? "punto" : "punti"}</small></span>
           <span>${escapeHtml(order.address)}</span>
           <span class="area-pill">${escapeHtml(order.area.toUpperCase())}</span>
-          <span>${escapeHtml(nomeCassette(order))} · ${money(order.total)}${senzaCassetta(order) && conserveDellOrdine(order).length ? `<small class="uova-nota">🫙 ${escapeHtml(testoConserve(order))}</small>` : ""}${senzaCassetta(order) && Number(order.olio) > 0 ? `<small class="uova-nota">🫒 ${latte(order.olio)}</small>` : ""}${uovaDellOrdine(order) ? `<small class="uova-nota">🥚 ${testoUova(uovaDellOrdine(order))}</small>` : ""}</span>
+          <span>${escapeHtml(nomeCassette(order))} · ${money(order.total)}${senzaCassetta(order) && conserveDellOrdine(order).length ? `<small class="uova-nota">🫙 ${escapeHtml(testoConserve(order))}</small>` : ""}${senzaCassetta(order) && Number(order.olio) > 0 ? `<small class="uova-nota">🫒 ${latte(order.olio)}</small>` : ""}${uovaDellOrdine(order) ? `<small class="uova-nota">🥚 ${testoUova(uovaDellOrdine(order))}</small>` : ""}${regaliDellOrdine(order).length ? `<small class="uova-nota">🎁 ${regaliDellOrdine(order).length} ${regaliDellOrdine(order).length === 1 ? "pacco regalo" : "pacchi regalo"}</small>` : ""}</span>
           <span class="stato-cella"><span class="status-pill ${delivered ? "delivered" : ""}">${escapeHtml(order.status.toUpperCase())}</span>${verifica ? `<small class="verifica ${verifica[0]}">${verifica[1]}</small>` : ""}</span>
           <div class="order-azioni">
             <button class="conferma-action ${order.confermaInviata ? "done" : ""}" data-conferma-ordine="${escapeHtml(order.id)}">${order.confermaInviata ? "RIMANDA CONFERMA" : olioDaProporre() && !order.olio ? "CONFERMA + OLIO" : "CONFERMA AL CLIENTE"}</button>
@@ -4239,7 +4257,8 @@ function documentoConsegne(gruppi, kmPerGiorno) {
           conserve.length ? `Conserve: ${conserve.map(item => `${item.quantita}× ${item.nome}`).join(", ")}` : "",
           order.olio ? `Olio: ${latte(order.olio)}` : "",
           uovaDellOrdine(order) ? `Uova: ${uovaDellOrdine(order)}${order.uova.prezzo ? ` (${money(order.uova.prezzo)})` : ""}` : "",
-          order.notes && !/^(Conserve|Olio):/.test(order.notes) ? `Note: ${order.notes}` : "",
+          ...regaliDellOrdine(order).map(riga => riga.replace(/^🎁 /, "")),
+          noteSenzaRegali(order) && !/^(Conserve|Olio):/.test(noteSenzaRegali(order)) ? `Note: ${noteSenzaRegali(order)}` : "",
           `Totale ${money(order.total)} · ordine #${order.id}`
         ].filter(Boolean)
       });
@@ -4294,6 +4313,15 @@ function documentoRaccolta(gruppi) {
     if (conserve.size) {
       blocchi.push({ tipo: "sezione", testo: "CONSERVE" });
       conserve.forEach(voce => blocchi.push({ tipo: "voce", testo: voce.nome, destra: `${voce.quantita} ${voce.quantita === 1 ? "vasetto" : "vasetti"}` }));
+    }
+
+    // v95: i pacchi regalo da preparare, uno per riga col nome del cliente
+    const conPacchi = gruppo.ordini.filter(order => regaliDellOrdine(order).length);
+    if (conPacchi.length) {
+      const pacchi = conPacchi.reduce((somma, order) => somma + regaliDellOrdine(order).length, 0);
+      blocchi.push({ tipo: "sezione", testo: "PACCHI REGALO" });
+      blocchi.push({ tipo: "voce", testo: "Pacchi da preparare", destra: `${pacchi}` });
+      conPacchi.forEach(order => regaliDellOrdine(order).forEach(riga => blocchi.push({ tipo: "nota", testo: `${order.name}: ${riga.replace(/^🎁 /, "")}` })));
     }
 
     const olio = gruppo.ordini.reduce((somma, order) => somma + (Number(order.olio) || 0), 0);
@@ -5677,6 +5705,234 @@ function openInitialRoute() {
   }
 }
 
+// ---------- Natale (v95): pacchi regalo composti dal cliente ----------
+// 3, 4 o 5 conserve a scelta (anche uguali), ognuna al suo prezzo di sempre: la confezione e' in omaggio (08/12);
+// in piu' una pasta a scelta a 7 €,
+// chiusa dentro il cellophane con le conserve. I pacchi finiti restano in state.regali (anche ricaricando la pagina):
+// si ordinano da soli su WhatsApp oppure entrano nell'ordine della cassetta (riepilogo, messaggio e totale).
+const REGALO_TAGLI = [3, 4, 5];
+const PREZZO_PASTA_REGALO = 7;
+const PASTE_REGALO = [
+  { id: "paccheri-rigati", nome: "Paccheri rigati", info: "350 g" },
+  { id: "paccheri-lisci", nome: "Paccheri lisci", info: "350 g" },
+  { id: "torchietti", nome: "Torchietti", info: "350 g" },
+  { id: "tagliolini", nome: "Tagliolini", info: "all'uovo · 250 g" },
+  { id: "fettuccine", nome: "Fettuccine", info: "all'uovo · 250 g" },
+  // i fili dell'anima sono di grani teneri antichi (non Senatore Cappelli) e uova
+  { id: "fili-anima", nome: "Fili dell'anima", info: "all'uovo · 250 g" }
+];
+const REGALI_KEY = "sole-terra-acqua-regali";
+// i pacchi li consegno dal 10 al 23 dicembre 2026 (giovedi' 10, venerdi' 18, mercoledi' 23), nei giorni delle cassette
+const GIORNI_REGALI = { da: "2026-12-10", a: "2026-12-23" };
+const giornoDeiRegali = giorno => Boolean(giorno) && giorno >= GIORNI_REGALI.da && giorno <= GIORNI_REGALI.a;
+const giorniRegaliPrenotabili = () => giorniPrenotabili().filter(giornoDeiRegali);
+// dopo le 21 del giorno prima dell'ultima consegna i pacchi non si ordinano piu'
+const regaliChiusi = () => {
+  const ultimo = spostaGiorno(GIORNI_REGALI.a, -1);
+  return oggiLocale() > ultimo || (oggiLocale() === ultimo && new Date().getHours() >= 21);
+};
+const giornoEsteso = giorno => new Date(`${giorno}T12:00:00`).toLocaleDateString("it-IT", { weekday: "long", day: "numeric" });
+// "giovedì 10, venerdì 18 e mercoledì 23 dicembre": solo i giorni che si possono ancora scegliere
+function testoGiorniRegali() {
+  const giorni = giorniRegaliPrenotabili().map(giornoEsteso);
+  if (!giorni.length) return "fino al 23 dicembre";
+  return `${giorni.length > 1 ? `${giorni.slice(0, -1).join(", ")} e ${giorni[giorni.length - 1]}` : giorni[0]} dicembre`;
+}
+// in dashboard i pacchi di un ordine: dai dati dell'ordine o, se e' arrivato dal foglio Google, dalle note
+const regaliDellOrdine = order => (Array.isArray(order.regali) && order.regali.length
+  ? righeRegali(order.regali)
+  : String(order.notes || "").split(" · ").filter(pezzo => pezzo.startsWith("🎁")));
+const noteSenzaRegali = order => String(order.notes || "").split(" · ").filter(pezzo => !pezzo.startsWith("🎁")).join(" · ");
+const noteConRegali = order => [...righeRegali(order.regali || []), order.notes || ""].filter(Boolean).join(" · ").slice(0, 500);
+const regalo = { quante: 3, conserve: {}, pasta: "" };
+state.regali = (() => {
+  try {
+    const salvati = JSON.parse(localStorage.getItem(REGALI_KEY) || "[]");
+    return Array.isArray(salvati) ? salvati.filter(r => REGALO_TAGLI.includes(r?.quante) && r.conserve)
+      // una pasta che non c'e' piu' (o cambiata di nome) esce dal pacco salvato
+      .map(r => (!r.pasta || PASTE_REGALO.some(pasta => pasta.id === r.pasta) ? r : { ...r, pasta: "" })) : [];
+  } catch (_) { return []; }
+})();
+const salvaRegali = () => { try { localStorage.setItem(REGALI_KEY, JSON.stringify(state.regali)); } catch (_) {} };
+const pezziRegalo = r => Object.values(r.conserve).reduce((somma, n) => somma + n, 0);
+// il pacco costa quanto le conserve prese una per una (prezzo di oggi), piu' la pasta se c'e'
+const prezzoRegalo = r => Object.entries(r.conserve || {}).reduce((somma, [id, n]) => somma + (conservaDaId(id)?.prezzo || 0) * n, 0) + (r.pasta ? PREZZO_PASTA_REGALO : 0);
+// il prezzo piu' basso di un pacco da N conserve (tutte della conserva che costa meno)
+const prezzoMinimoRegalo = quante => quante * Math.min(...conserveInVendita().map(conserva => conserva.prezzo));
+const costoRegali = () => (state.regali || []).reduce((somma, r) => somma + prezzoRegalo(r), 0);
+const conservaDaId = id => CONSERVE.find(conserva => conserva.id === id);
+const nomePasta = id => PASTE_REGALO.find(pasta => pasta.id === id)?.nome || id;
+const vasettiRegalo = r => Object.entries(r.conserve).filter(([, n]) => n > 0);
+const testoRegalo = r => `${r.quante} conserve: ${vasettiRegalo(r).map(([id, n]) => `${n > 1 ? `${n}× ` : ""}${conservaDaId(id)?.nome || id}`).join(", ")}${r.pasta ? ` + pasta ${nomePasta(r.pasta)}` : ""}`;
+const righeRegali = regali => regali.map((r, i) => `🎁 Pacco regalo${regali.length > 1 ? ` ${i + 1}` : ""} da ${testoRegalo(r)} (${money(prezzoRegalo(r))})`);
+
+// il disegno del pacco: vasetti a piramide sul tronchetto, la pasta accanto, il cellophane e il fiocco sopra
+function disegnoPacco(r, piccolo = false) {
+  const vasetti = vasettiRegalo(r).flatMap(([id, n]) => Array(n).fill(id));
+  const posti = Array.from({ length: r.quante }, (_, i) => vasetti[i] || "");
+  const sotto = r.quante === 3 ? 2 : 3;
+  const file = [posti.slice(0, sotto), posti.slice(sotto)];
+  const vasetto = id => id
+    ? `<img src="${conservaDaId(id)?.foto || ""}" alt="">`
+    : `<span class="vasetto-vuoto">?</span>`;
+  return `
+    <div class="pacco${piccolo ? " piccolo" : ""}${r.pasta ? " con-pasta" : ""}">
+      <div class="pacco-dentro">
+        <div class="pacco-vasetti">
+          <div class="pacco-fila">${file[1].map(vasetto).join("")}</div>
+          <div class="pacco-fila">${file[0].map(vasetto).join("")}</div>
+          <div class="pacco-tronco"></div>
+        </div>
+        ${r.pasta ? `<img class="pacco-pasta" src="assets/natale/pasta-${r.pasta}.webp" alt="">` : ""}
+      </div>
+      <svg class="pacco-velo" viewBox="0 0 200 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M100 34 C70 40 22 70 14 130 C8 178 26 212 100 214 C174 212 192 178 186 130 C178 70 130 40 100 34 Z" fill="rgba(235,245,250,.22)" stroke="rgba(255,255,255,.75)" stroke-width="2"/>
+        <path d="M100 34 C88 20 70 6 58 2 M100 34 C104 18 112 6 126 0 M100 34 C110 22 132 12 146 14" stroke="rgba(255,255,255,.8)" stroke-width="2" fill="none"/>
+        <path d="M40 90 C34 120 34 160 46 190" stroke="rgba(255,255,255,.7)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M160 80 C168 100 170 120 168 140" stroke="rgba(255,255,255,.5)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <svg class="pacco-fiocco" viewBox="0 0 80 50" aria-hidden="true">
+        <path d="M40 22 C22 4 4 10 10 26 C14 36 30 30 40 22 Z M40 22 C58 4 76 10 70 26 C66 36 50 30 40 22 Z" fill="#c0262d"/>
+        <path d="M38 24 L26 48 M42 24 L56 46" stroke="#c0262d" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="40" cy="23" r="6" fill="#9e1c22"/>
+      </svg>
+    </div>`;
+}
+
+function renderRegalo() {
+  if (!$("#regaloCompositore")) return;
+  const inVendita = conserveInVendita();
+  // una conserva che non e' piu' in vendita esce dal pacco in composizione
+  Object.keys(regalo.conserve).forEach(id => { if (!inVendita.some(c => c.id === id)) delete regalo.conserve[id]; });
+  const pezzi = pezziRegalo(regalo);
+  const pieno = pezzi >= Math.max(...REGALO_TAGLI);
+  $("#regaloAnteprima").innerHTML = disegnoPacco(regalo);
+  $("#regaloRiassunto").innerHTML = `Pacco da <strong>${regalo.quante} conserve</strong>${regalo.pasta ? ` + <strong>${escapeHtml(nomePasta(regalo.pasta).toLowerCase())}</strong>` : ""}`;
+  $("#regaloPrezzo").textContent = pezzi ? money(prezzoRegalo(regalo)) : `da ${money(prezzoMinimoRegalo(regalo.quante) + (regalo.pasta ? PREZZO_PASTA_REGALO : 0))}`;
+  $("#regaloTagli").innerHTML = REGALO_TAGLI.map(quante => `
+    <button type="button" role="radio" aria-checked="${regalo.quante === quante}" class="${regalo.quante === quante ? "scelto" : ""}" data-regalo-taglio="${quante}">
+      <strong>${quante}</strong><span>CONSERVE</span><small>da ${money(prezzoMinimoRegalo(quante))}</small>
+    </button>`).join("");
+  $("#regaloContatore").textContent = `${pezzi} di ${regalo.quante}`;
+  $("#regaloContatore").className = pezzi === regalo.quante ? "fatto" : "";
+  $("#regaloConserve").innerHTML = inVendita.map(conserva => {
+    const n = regalo.conserve[conserva.id] || 0;
+    return `
+      <div class="regalo-conserva${n ? " presa" : ""}" style="--tinta:${conserva.tinta}">
+        <img src="${conserva.foto}" alt="" loading="lazy">
+        <p>${escapeHtml(conserva.nome)}<small>${escapeHtml(conserva.peso.split(" · ")[0])} · <strong>${money(conserva.prezzo)}</strong></small></p>
+        <div class="regalo-passi">
+          <button type="button" data-regalo-meno="${conserva.id}" aria-label="Togli ${escapeHtml(conserva.nome)}" ${n ? "" : "disabled"}>−</button>
+          <b aria-live="polite">${n}</b>
+          <button type="button" data-regalo-piu="${conserva.id}" aria-label="Aggiungi ${escapeHtml(conserva.nome)}" ${pieno ? "disabled" : ""}>+</button>
+        </div>
+      </div>`;
+  }).join("");
+  $("#regaloPaste").innerHTML = `
+    <button type="button" role="radio" aria-checked="${!regalo.pasta}" class="regalo-pasta senza${!regalo.pasta ? " scelta" : ""}" data-regalo-pasta=""><span class="regalo-pasta-no">✕</span><strong>Senza pasta</strong></button>
+    ${PASTE_REGALO.map(pasta => `
+      <button type="button" role="radio" aria-checked="${regalo.pasta === pasta.id}" class="regalo-pasta${regalo.pasta === pasta.id ? " scelta" : ""}" data-regalo-pasta="${pasta.id}">
+        <img src="assets/natale/pasta-${pasta.id}.webp" alt="" loading="lazy"><strong>${escapeHtml(pasta.nome)}</strong><em>${escapeHtml(pasta.info)}</em><small>+ ${money(PREZZO_PASTA_REGALO)}</small>
+      </button>`).join("")}`;
+  const mancano = regalo.quante - pezzi;
+  const bottone = $("#regaloAggiungi");
+  bottone.disabled = mancano !== 0;
+  bottone.innerHTML = mancano > 0
+    ? `${mancano === 1 ? "MANCA 1 CONSERVA" : `MANCANO ${mancano} CONSERVE`} <span>↑</span>`
+    : `AGGIUNGI QUESTO PACCO · ${money(prezzoRegalo(regalo))} <span>+</span>`;
+  renderListaRegali();
+}
+
+function renderListaRegali() {
+  const lista = $("#regaloLista");
+  if (!lista) return;
+  lista.hidden = !state.regali.length;
+  if (!state.regali.length) { lista.innerHTML = ""; return; }
+  lista.innerHTML = `
+    <h4>🎁 ${state.regali.length === 1 ? "IL TUO PACCO REGALO" : `I TUOI ${state.regali.length} PACCHI REGALO`}</h4>
+    ${state.regali.map((r, i) => `
+      <div class="regalo-fatto">
+        ${disegnoPacco(r, true)}
+        <p><strong>Pacco ${i + 1} · ${r.quante} conserve${r.pasta ? " + pasta" : ""}</strong><small>${escapeHtml(testoRegalo(r).replace(/^\d conserve: /, ""))}</small></p>
+        <b>${money(prezzoRegalo(r))}</b>
+        <button type="button" data-regalo-togli="${i}" aria-label="Togli il pacco ${i + 1}">×</button>
+      </div>`).join("")}
+    <div class="regalo-lista-totale"><span>TOTALE REGALI</span><strong>${money(costoRegali())}</strong></div>
+    ${regaliChiusi()
+      ? `<p class="regalo-nota">Gli ordini dei pacchi regalo di Natale sono chiusi. Grazie a tutti!</p>`
+      : `<a class="primary-button regalo-whatsapp" id="regaloWhatsapp" href="${linkSoloRegali()}" target="_blank" rel="noopener">ORDINA I REGALI SU WHATSAPP <span>→</span></a>
+    <button type="button" class="secondary-button regalo-con-cassetta" data-start-builder-regali>AGGIUNGILI ALLA MIA CASSETTA <span>→</span></button>
+    <p class="regalo-nota">Li consegno ${escapeHtml(testoGiorniRegali())}, insieme alle cassette. Paghi alla consegna, come la cassetta.</p>`}`;
+}
+
+function linkSoloRegali() {
+  const righe = [
+    "*🎁 PACCHI REGALO DI NATALE*",
+    "",
+    ...righeRegali(state.regali),
+    "",
+    `💶 *Totale ${money(costoRegali())}*`,
+    "",
+    `📅 Consegna: ${giorniRegaliPrenotabili().length > 1 ? `${testoGiorniRegali().replace(/ e (?=[^,]*$)/, " o ")} (scrivi quale)` : testoGiorniRegali()}`,
+    "📍 Consegna a: (scrivi qui nome, indirizzo e località)"
+  ];
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(righe.join("\n"))}`;
+}
+
+function setupRegali() {
+  const sezione = $("#regali");
+  if (!sezione) return;
+  sezione.addEventListener("click", event => {
+    const taglio = event.target.closest("[data-regalo-taglio]");
+    const piu = event.target.closest("[data-regalo-piu]");
+    const meno = event.target.closest("[data-regalo-meno]");
+    const pasta = event.target.closest("[data-regalo-pasta]");
+    const togli = event.target.closest("[data-regalo-togli]");
+    if (taglio) {
+      const quante = Number(taglio.dataset.regaloTaglio);
+      if (pezziRegalo(regalo) > quante) return showToast(`Hai già scelto ${pezziRegalo(regalo)} conserve: togline qualcuna per fare il pacco da ${quante}.`, 4000);
+      regalo.quante = quante;
+    } else if (piu) {
+      const pezzi = pezziRegalo(regalo);
+      if (pezzi >= Math.max(...REGALO_TAGLI)) return;
+      regalo.conserve[piu.dataset.regaloPiu] = (regalo.conserve[piu.dataset.regaloPiu] || 0) + 1;
+      // se aggiungo una conserva oltre il pacco scelto, passo al pacco piu' grande e lo dico
+      if (pezzi + 1 > regalo.quante) {
+        regalo.quante = pezzi + 1;
+        showToast(`Pacco da ${regalo.quante} conserve.`);
+      }
+    } else if (meno) {
+      const id = meno.dataset.regaloMeno;
+      regalo.conserve[id] = Math.max(0, (regalo.conserve[id] || 0) - 1);
+      if (!regalo.conserve[id]) delete regalo.conserve[id];
+    } else if (pasta) {
+      regalo.pasta = pasta.dataset.regaloPasta;
+    } else if (event.target.closest("#regaloAggiungi")) {
+      if (pezziRegalo(regalo) !== regalo.quante) return;
+      state.regali.push({ quante: regalo.quante, conserve: { ...regalo.conserve }, pasta: regalo.pasta });
+      salvaRegali();
+      regalo.conserve = {}; regalo.pasta = "";
+      showToast(`Pacco aggiunto: ${state.regali.length === 1 ? "lo trovi" : "li trovi"} qui sotto.`);
+      renderRegalo();
+      updateSummary();
+      requestAnimationFrame(() => $("#regaloLista").scrollIntoView({ behavior: "smooth", block: "nearest" }));
+      return;
+    } else if (togli) {
+      state.regali.splice(Number(togli.dataset.regaloTogli), 1);
+      salvaRegali();
+    } else if (event.target.closest("[data-start-builder-regali]")) {
+      // il giorno scelto deve essere uno di quelli dei pacchi
+      if (!giornoDeiRegali(state.selectedDate)) { state.selectedDate = ""; setupDatesAndTimes(); }
+      navigate("builder");
+      goToStep(1);
+      showToast("Componi la cassetta: i pacchi regalo entrano nello stesso ordine.", 4500);
+      return;
+    } else return;
+    renderRegalo();
+    updateSummary();
+  });
+}
+
 function init() {
   $("#versioneSito").textContent = `versione ${VERSIONE_SITO}${versioneLeggera() ? " · leggera" : ""}`;
   aggiornaPulsanteVersione();
@@ -5698,6 +5954,7 @@ function init() {
   renderProducts();
   setupDatesAndTimes();
   setupEvents();
+  setupRegali();
   setupStatisticheDashboard();
   setupReveal();
   setupInclinazione3D();

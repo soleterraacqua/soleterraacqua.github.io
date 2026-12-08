@@ -2054,3 +2054,170 @@ html.leggero .invia-tasto { box-shadow: 0 0 0 5px rgba(37,211,102,.35); }
 #modificaForm.solo-uova .mod-gruppo-cliente, #modificaForm.solo-olio .mod-gruppo-cliente, #modificaForm.solo-conserve .mod-gruppo-cliente { order: -2; }
 #modificaForm.solo-uova .mod-gruppo-uova, #modificaForm.solo-olio .mod-gruppo-uova, #modificaForm.solo-conserve .mod-gruppo-conserve { order: -1; border-color: var(--green); box-shadow: 0 0 0 2px rgba(80, 105, 50, .18); }
 .rubrica-usa { margin: 4px 0 0 4px; min-height: 36px; padding: 0 12px; border: 1px solid var(--green); border-radius: 999px; background: #fff; color: var(--green); font-family: inherit; font-size: .7rem; font-weight: 900; letter-spacing: .08em; cursor: pointer; }
+
+/* =====================================================================
+   NATALE (v95): ghirlanda, neve nell'apertura, pacchi regalo
+   ===================================================================== */
+body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-oro: #d9a441; }
+/* ghirlanda di abete sotto l'intestazione */
+.natale .site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -24px; height: 34px; background: url("assets/natale/ghirlanda.svg") repeat-x 0 0 / auto 34px; pointer-events: none; z-index: 2; }
+.natale .desktop-nav a.nav-regali { color: var(--natale-rosso); font-weight: 900; white-space: nowrap; }
+.natale .side-menu nav a[href="#regali"] { color: var(--natale-rosso); }
+
+/* neve che scende piano sopra la foto del campo */
+.natale .neve { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.natale .neve::before, .natale .neve::after { content: ""; position: absolute; left: 0; right: 0; top: -440px; height: calc(100% + 440px); will-change: transform; }
+.natale .neve::before {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,.95) 0 2.2px, transparent 3px),
+    radial-gradient(circle at 70% 10%, rgba(255,255,255,.8) 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 45% 75%, rgba(255,255,255,.9) 0 2.6px, transparent 3.4px),
+    radial-gradient(circle at 90% 55%, rgba(255,255,255,.7) 0 1.4px, transparent 2.2px);
+  background-size: 220px 220px;
+  animation: nevica 22s linear infinite;
+}
+.natale .neve::after {
+  background-image:
+    radial-gradient(circle at 10% 60%, rgba(255,255,255,.75) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 60% 40%, rgba(255,255,255,.65) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 35% 15%, rgba(255,255,255,.8) 0 1.8px, transparent 2.6px);
+  background-size: 146.67px 146.67px;
+  animation: nevica 34s linear infinite;
+  opacity: .8;
+}
+@keyframes nevica { from { transform: translateY(0); } to { transform: translateY(440px); } }
+@media (prefers-reduced-motion: reduce) { .natale .neve::before, .natale .neve::after { animation: none; } }
+.natale .hero-content, .natale .hero-proof { z-index: 3; }
+
+/* nell'apertura il riquadro "Pacchi regalo" con la foto vera del pacco */
+.hero-regali { padding-left: 98px; border-color: rgba(255,214,140,.9); background: linear-gradient(180deg, #fffaf0 0%, #f9e9d0 100%); }
+.hero-regali::before { border-color: rgba(255,214,140,.55); }
+.hero-regali-foto { position: absolute; left: 10px; top: 50%; width: 76px; height: 76px; transform: translateY(-50%) rotate(-4deg); border-radius: 16px; overflow: hidden; border: 3px solid #fffaf0; box-shadow: 0 8px 18px rgba(0,0,0,.28); }
+.hero-regali-foto img { width: 100%; height: 100%; object-fit: cover; }
+.hero-regali .hero-conserve-testo small { background: var(--natale-rosso); }
+.hero-regali .hero-conserve-freccia { background: var(--natale-rosso); box-shadow: 0 6px 14px rgba(184,50,42,.35); }
+
+/* ---------- sezione PACCHI REGALO ---------- */
+.regali { padding: 110px 0 30px; scroll-margin-top: 20px; }
+.regali .eyebrow { color: var(--natale-rosso); }
+.regali h2 em { color: var(--natale-rosso); }
+.regali-corpo { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 40px; align-items: start; }
+.regali-foto { margin: 0; position: sticky; top: 20px; }
+.regali-foto img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); }
+.regali-foto figcaption { margin-top: 14px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.regali-foto figcaption strong { color: var(--natale-rosso); }
+
+.regalo-compositore { background: #fffdf7; border: 1px solid rgba(184,50,42,.18); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; position: relative; }
+.regalo-compositore::before { content: ""; position: absolute; left: 26px; right: 26px; top: 0; height: 5px; border-radius: 0 0 6px 6px; background: repeating-linear-gradient(90deg, var(--natale-rosso) 0 22px, #fffaf0 22px 30px, var(--green) 30px 52px, #fffaf0 52px 60px); }
+
+.regalo-anteprima { display: grid; place-items: center; min-height: 250px; margin: 4px 0 6px; background: radial-gradient(ellipse at 50% 85%, rgba(82,104,47,.16) 0%, transparent 60%), radial-gradient(circle at 50% 40%, #fff6e4 0%, transparent 70%); border-radius: 22px; }
+.regalo-totale { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 4px 18px; border-bottom: 1px dashed var(--line); }
+.regalo-totale span { color: var(--muted); font-size: .95rem; }
+.regalo-totale span strong { color: var(--ink); }
+.regalo-totale > strong { font: italic 700 1.9rem/1 Georgia, serif; color: var(--natale-rosso); white-space: nowrap; }
+
+.regalo-passo { padding: 20px 0 6px; }
+.regalo-passo h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: .86rem; letter-spacing: .14em; color: var(--green-deep); }
+.regalo-passo h3 > span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--natale-rosso); color: #fffaf0; font-size: .8rem; letter-spacing: 0; flex-shrink: 0; }
+.regalo-passo h3 small { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--sage-light); color: var(--green-deep); letter-spacing: .06em; font-size: .78rem; }
+.regalo-passo h3 small.fatto { background: var(--green); color: var(--cream); }
+.regalo-aiuto { margin: -4px 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+
+.regalo-tagli { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.regalo-tagli button { display: grid; justify-items: center; gap: 2px; padding: 12px 6px 11px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper); cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.regalo-tagli button strong { font: italic 700 1.9rem/1 Georgia, serif; color: var(--green-deep); }
+.regalo-tagli button span { font-size: .66rem; letter-spacing: .14em; font-weight: 900; color: var(--muted); }
+.regalo-tagli button small { margin-top: 4px; font-weight: 900; color: var(--natale-rosso); font-size: .95rem; }
+.regalo-tagli button.scelto { border-color: var(--natale-rosso); background: #fff1ec; box-shadow: 0 0 0 3px rgba(184,50,42,.12); }
+.regalo-tagli button:hover { transform: translateY(-2px); }
+
+.regalo-conserve { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.regalo-conserva { display: grid; grid-template-columns: 46px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; row-gap: 6px; align-items: center; padding: 10px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--paper); transition: border-color .2s, background .2s; }
+.regalo-conserva img { grid-row: 1 / 3; width: 46px; height: 58px; object-fit: contain; }
+.regalo-conserva p { margin: 0; font-size: .8rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.regalo-conserva p small { display: block; margin-top: 2px; font-weight: 600; color: var(--muted); font-size: .72rem; }
+.regalo-conserva p small strong { color: var(--natale-rosso); }
+.regalo-conserva.presa { border-color: var(--tinta, var(--green)); background: color-mix(in srgb, var(--tinta, #52682f) 8%, #fffaf0); }
+.regalo-passi { display: flex; align-items: center; gap: 6px; }
+.regalo-passi button { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--green); background: #fffaf0; color: var(--green-deep); font-size: 1.15rem; font-weight: 900; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.regalo-passi button[data-regalo-piu] { background: var(--green); color: var(--cream); }
+.regalo-passi button:disabled { opacity: .3; cursor: not-allowed; }
+.regalo-passi b { min-width: 18px; text-align: center; font-size: 1.05rem; }
+
+.regalo-paste { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.regalo-pasta { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 6px 6px 9px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--paper); cursor: pointer; text-align: center; transition: border-color .2s, transform .2s; }
+.regalo-pasta img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 11px; }
+.regalo-pasta strong { font-size: .74rem; line-height: 1.15; color: var(--ink); }
+.regalo-pasta small { font-size: .7rem; font-weight: 900; color: var(--natale-rosso); }
+.regalo-pasta em { margin-top: -3px; font-family: inherit; font-style: normal; font-size: .64rem; line-height: 1.2; color: var(--muted); }
+.regalo-pasta-info { list-style: none; margin: 0 0 10px; padding: 12px 14px; display: grid; gap: 7px; border-radius: 16px; background: #fbf3e4; border: 1px solid rgba(165,84,59,.18); font-size: .84rem; line-height: 1.4; color: #5d4f40; }
+.regalo-pasta-info b { color: var(--green-deep); }
+.regalo-allergeni { margin: 0 0 14px; font-size: .78rem; }
+.regalo-pasta.scelta { border-color: var(--natale-rosso); box-shadow: 0 0 0 3px rgba(184,50,42,.12); background: #fff1ec; }
+.regalo-pasta:hover { transform: translateY(-2px); }
+.regalo-pasta.senza { align-content: center; }
+.regalo-pasta-no { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 11px; background: var(--sage-light); color: var(--muted); font-size: 1.6rem; }
+
+.regalo-aggiungi { width: 100%; justify-content: center; margin-top: 18px; background: var(--natale-rosso); }
+.regalo-aggiungi:disabled { background: var(--muted); opacity: .55; }
+
+/* il disegno del pacco: vasetti a piramide sul tronchetto, cellophane e fiocco */
+.pacco { --l: 250px; position: relative; width: var(--l); height: calc(var(--l) * 1.08); }
+.regalo-anteprima .pacco { --l: min(290px, calc(100vw - 84px)); }
+.pacco-dentro { position: absolute; left: 10%; right: 10%; bottom: 6%; top: 22%; display: flex; align-items: flex-end; justify-content: center; }
+.pacco-vasetti { position: relative; z-index: 1; order: 0; display: flex; flex-direction: column; align-items: center; }
+.pacco-fila { display: flex; align-items: flex-end; justify-content: center; margin-bottom: calc(var(--l) * -.035); }
+.pacco-fila:empty { display: none; }
+.pacco-fila img, .vasetto-vuoto { width: calc(var(--l) * .22); height: calc(var(--l) * .275); object-fit: contain; margin: 0 calc(var(--l) * -.028); filter: drop-shadow(0 4px 4px rgba(0,0,0,.18)); }
+.pacco.con-pasta .pacco-fila img, .pacco.con-pasta .vasetto-vuoto { width: calc(var(--l) * .2); height: calc(var(--l) * .25); margin: 0 calc(var(--l) * -.025); }
+.vasetto-vuoto { display: grid; place-items: center; box-sizing: border-box; width: calc(var(--l) * .15) !important; height: calc(var(--l) * .2) !important; margin: calc(var(--l) * .045) calc(var(--l) * .01) 0 !important; border: 2px dashed rgba(82,104,47,.35); border-radius: 10px 10px 8px 8px; color: rgba(82,104,47,.5); font-weight: 900; font-size: 1.1rem; filter: none; }
+.pacco-tronco { width: 112%; height: calc(var(--l) * .07); margin-top: calc(var(--l) * .04); border-radius: 50% / 40%; background: linear-gradient(180deg, #d9b98d 0 35%, #7a5232 36% 100%); box-shadow: 0 6px 10px rgba(0,0,0,.18); }
+/* la pasta sta nello stesso cellophane, appoggiata dietro ai vasetti */
+.pacco-pasta { position: relative; z-index: 0; width: calc(var(--l) * .3); height: calc(var(--l) * .5); margin: 0 0 calc(var(--l) * .075) calc(var(--l) * -.15); object-fit: cover; border-radius: 10px 10px 6px 6px; box-shadow: 0 6px 12px rgba(0,0,0,.22); transform: rotate(7deg); transform-origin: 50% 100%; }
+.pacco-velo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.pacco-fiocco { position: absolute; left: 50%; top: 8%; width: 30%; transform: translateX(-50%); filter: drop-shadow(0 3px 3px rgba(0,0,0,.2)); z-index: 3; }
+.pacco.piccolo { --l: 78px; }
+.pacco.piccolo .vasetto-vuoto { display: none; }
+.pacco.piccolo .pacco-pasta { border-radius: 4px; }
+
+.regalo-lista { margin-top: 24px; padding: 20px; border-radius: 22px; background: linear-gradient(180deg, #fff3ec 0%, #fffaf0 100%); border: 1px solid rgba(184,50,42,.2); }
+.regalo-lista h4 { margin: 0 0 12px; font-size: .82rem; letter-spacing: .14em; color: var(--natale-rosso); }
+.regalo-fatto { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.regalo-fatto p { margin: 0; font-size: .86rem; line-height: 1.35; }
+.regalo-fatto p small { display: block; color: var(--muted); font-size: .76rem; }
+.regalo-fatto > b { font: italic 700 1.15rem/1 Georgia, serif; color: var(--natale-rosso); white-space: nowrap; }
+.regalo-fatto > button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #fffaf0; color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0; }
+.regalo-lista-totale { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 6px; font-weight: 900; letter-spacing: .1em; font-size: .82rem; }
+.regalo-lista-totale strong { font: italic 700 1.6rem/1 Georgia, serif; color: var(--natale-rosso); letter-spacing: 0; }
+.regalo-whatsapp, .regalo-con-cassetta { width: 100%; justify-content: center; margin-top: 10px; }
+.regalo-whatsapp { background: #1f8f4e; }
+.regalo-nota { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: .8rem; }
+
+@media (max-width: 980px) {
+  .regali-corpo { grid-template-columns: minmax(0, 1fr); }
+  .regali-foto { position: static; max-width: 520px; margin-inline: auto; }
+  .regali-foto img { aspect-ratio: 4 / 3; object-position: 50% 40%; }
+}
+@media (max-width: 700px) {
+  .regali { padding-top: 80px; }
+  .regalo-compositore { padding: 20px 16px; border-radius: 24px; }
+  .regalo-compositore::before { left: 16px; right: 16px; }
+  .regalo-conserve { grid-template-columns: 1fr; }
+  .regalo-conserva { grid-template-columns: 46px minmax(0, 1fr) auto; grid-template-rows: auto; }
+  .regalo-conserva img { grid-row: auto; }
+  .regalo-paste { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .regalo-totale > strong { font-size: 1.6rem; }
+  .regalo-aggiungi, .regalo-whatsapp, .regalo-con-cassetta { gap: 12px; padding-inline: 16px; letter-spacing: .06em; font-size: .78rem; }
+  .regalo-fatto { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .regalo-fatto > button { grid-column: 3; grid-row: 1; align-self: start; }
+  .regalo-fatto > b { grid-column: 2; }
+  .hero-regali { padding-left: 90px; }
+  .hero-regali-foto { width: 68px; height: 68px; }
+  .natale .site-header::after { bottom: -20px; height: 28px; background-size: auto 28px; }
+}
+@media (max-width: 360px) {
+  .regalo-tagli { gap: 6px; }
+  .regalo-tagli button { padding-inline: 2px; }
+  .regalo-tagli button span { letter-spacing: .04em; font-size: .6rem; }
+  .regalo-tagli button small { font-size: .82rem; }
+}
