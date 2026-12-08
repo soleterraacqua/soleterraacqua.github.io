@@ -526,6 +526,19 @@
                 </div>
                 <div class="conserve-carrello-griglia" id="conserveCarrelloGriglia"></div>
               </div>
+              <!-- NATALE (v95): il pacco regalo si compone anche qui, dopo la cassetta, in una finestra sopra -->
+              <div class="regalo-carrello" id="regaloCarrello" hidden>
+                <div class="regalo-carrello-head">
+                  <img src="assets/natale/pacco-cielo.webp" alt="" width="88" height="88" loading="lazy">
+                  <div>
+                    <small>DA METTERE SOTTO L'ALBERO 🎄</small>
+                    <h3>AGGIUNGI UN <em>PACCO REGALO</em></h3>
+                    <p>3, 4 o 5 conserve a scelta, al prezzo di sempre: <strong>la confezione te la faccio io, in omaggio</strong>. Se vuoi, anche la pasta dentro. Arriva insieme alla cassetta.</p>
+                  </div>
+                </div>
+                <div class="regalo-carrello-lista" id="regaloCarrelloLista"></div>
+                <button type="button" class="primary-button regalo-carrello-apri" id="regaloCarrelloApri">COMPONI UN PACCO REGALO <span>+</span></button>
+              </div>
               <div class="seconda-cassetta" id="secondaCassetta" hidden>
                 <div class="seconda-cassetta-testo">
                   <small>PER CHI NE HA BISOGNO</small>
@@ -1292,6 +1305,14 @@
       <div class="popup-conserve-azioni">
         <button type="button" class="primary-button" data-chiudi-condizioni>HO LETTO <span>✓</span></button>
       </div>
+    </div>
+  </div>
+
+  <div class="popup-conserve popup-regalo" id="popupRegalo" hidden>
+    <div class="popup-conserve-card" role="dialog" aria-modal="true" aria-labelledby="popupRegaloTitolo">
+      <button class="popup-regalo-chiudi" type="button" id="popupRegaloChiudi" aria-label="Chiudi e torna alla cassetta">×</button>
+      <h2 id="popupRegaloTitolo">IL TUO <em>PACCO REGALO</em></h2>
+      <div class="popup-regalo-corpo" id="popupRegaloCorpo"></div>
     </div>
   </div>
 

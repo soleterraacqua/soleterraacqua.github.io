@@ -2242,7 +2242,7 @@ function confirmOrder() {
   clearTimeout(showToast.timer);
   $("#toast").classList.remove("show");
   // nessuna conserva nel carrello: prima di confermare gliele propongo una volta
-  if (!pezziConserve() && conserveInVendita().length && !state.conserveProposte) {
+  if (!pezziConserve() && !(state.regali || []).length && conserveInVendita().length && !state.conserveProposte) {
     apriPopupConserve();
     return;
   }
@@ -5844,6 +5844,7 @@ function renderRegalo() {
 }
 
 function renderListaRegali() {
+  renderRegaloCarrello();
   const lista = $("#regaloLista");
   if (!lista) return;
   lista.hidden = !state.regali.length;
@@ -5865,6 +5866,44 @@ function renderListaRegali() {
     <p class="regalo-nota">Li consegno ${escapeHtml(testoGiorniRegali())}, insieme alle cassette. Paghi alla consegna, come la cassetta.</p>`}`;
 }
 
+// v95: il riquadro dei pacchi regalo al passo 2, sotto le conserve, con i pacchi gia' aggiunti
+function renderRegaloCarrello() {
+  const blocco = $("#regaloCarrello");
+  if (!blocco) return;
+  blocco.hidden = regaliChiusi() || !conserveInVendita().length;
+  $("#regaloCarrelloLista").innerHTML = state.regali.map((r, i) => `
+    <div class="regalo-fatto">
+      ${disegnoPacco(r, true)}
+      <p><strong>Pacco ${i + 1} · ${r.quante} conserve${r.pasta ? " + pasta" : ""}</strong><small>${escapeHtml(testoRegalo(r).replace(/^\d conserve: /, ""))}</small></p>
+      <b>${money(prezzoRegalo(r))}</b>
+      <button type="button" data-regalo-togli="${i}" aria-label="Togli il pacco ${i + 1}">×</button>
+    </div>`).join("");
+  $("#regaloCarrelloApri").innerHTML = state.regali.length ? "COMPONI UN ALTRO PACCO <span>+</span>" : "COMPONI UN PACCO REGALO <span>+</span>";
+}
+
+// il compositore e' uno solo: per la finestra lo sposto dentro, alla chiusura torna nella sezione dei pacchi
+function apriPopupRegalo() {
+  const compositore = $("#regaloCompositore");
+  if (!compositore) return;
+  compositore.classList.add("visible");
+  $("#popupRegaloCorpo").append(compositore);
+  $("#popupRegalo").hidden = false;
+  $("#popupRegaloCorpo").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  renderRegalo();
+}
+
+function chiudiPopupRegalo() {
+  const popup = $("#popupRegalo");
+  if (!popup || popup.hidden) return;
+  const compositore = $("#regaloCompositore");
+  if (compositore) $("#regali .regali-corpo")?.append(compositore);
+  popup.hidden = true;
+  document.body.style.overflow = "";
+}
+
+const popupRegaloAperto = () => Boolean($("#popupRegalo")) && !$("#popupRegalo").hidden;
+
 function linkSoloRegali() {
   const righe = [
     "*🎁 PACCHI REGALO DI NATALE*",
@@ -5882,7 +5921,12 @@ function linkSoloRegali() {
 function setupRegali() {
   const sezione = $("#regali");
   if (!sezione) return;
-  sezione.addEventListener("click", event => {
+  // la finestra col compositore (dal passo 2): × o tocco fuori per chiudere, Esc dal computer
+  $("#regaloCarrelloApri")?.addEventListener("click", apriPopupRegalo);
+  $("#popupRegaloChiudi")?.addEventListener("click", chiudiPopupRegalo);
+  $("#popupRegalo")?.addEventListener("click", event => { if (event.target === event.currentTarget) chiudiPopupRegalo(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") chiudiPopupRegalo(); });
+  const gestisci = event => {
     const taglio = event.target.closest("[data-regalo-taglio]");
     const piu = event.target.closest("[data-regalo-piu]");
     const meno = event.target.closest("[data-regalo-meno]");
@@ -5912,9 +5956,16 @@ function setupRegali() {
       state.regali.push({ quante: regalo.quante, conserve: { ...regalo.conserve }, pasta: regalo.pasta });
       salvaRegali();
       regalo.conserve = {}; regalo.pasta = "";
-      showToast(`Pacco aggiunto: ${state.regali.length === 1 ? "lo trovi" : "li trovi"} qui sotto.`);
       renderRegalo();
       updateSummary();
+      // dalla cassetta: chiudo la finestra e torno al riquadro del passo 2
+      if (popupRegaloAperto()) {
+        chiudiPopupRegalo();
+        showToast("Pacco regalo aggiunto alla tua cassetta.");
+        requestAnimationFrame(() => $("#regaloCarrello").scrollIntoView({ behavior: "smooth", block: "center" }));
+        return;
+      }
+      showToast(`Pacco aggiunto: ${state.regali.length === 1 ? "lo trovi" : "li trovi"} qui sotto.`);
       requestAnimationFrame(() => $("#regaloLista").scrollIntoView({ behavior: "smooth", block: "nearest" }));
       return;
     } else if (togli) {
@@ -5924,13 +5975,18 @@ function setupRegali() {
       // il giorno scelto deve essere uno di quelli dei pacchi
       if (!giornoDeiRegali(state.selectedDate)) { state.selectedDate = ""; setupDatesAndTimes(); }
       navigate("builder");
-      goToStep(1);
-      showToast("Componi la cassetta: i pacchi regalo entrano nello stesso ordine.", 4500);
+      // cassetta gia' composta: torno alle verdure, dove adesso c'e' anche il riquadro dei pacchi
+      const giaComposta = prodottiTotali() > 0;
+      goToStep(giaComposta ? 2 : 1);
+      showToast(giaComposta ? "I pacchi regalo sono nella tua cassetta: continua con la consegna." : "Componi la cassetta: i pacchi regalo entrano nello stesso ordine.", 4500);
       return;
     } else return;
     renderRegalo();
     updateSummary();
-  });
+  };
+  sezione.addEventListener("click", gestisci);
+  $("#popupRegalo")?.addEventListener("click", gestisci);
+  $("#regaloCarrello")?.addEventListener("click", gestisci);
 }
 
 function init() {
