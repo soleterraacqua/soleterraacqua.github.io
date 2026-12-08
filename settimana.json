@@ -1,6 +1,9 @@
 {
-  "aggiornato": "2026-12-08T08:03:50.899Z",
-  "giorni": [],
+  "aggiornato": "2026-12-08T08:35:58.467Z",
+  "giorni": [
+    "2026-12-18",
+    "2026-12-23"
+  ],
   "giornoFisso": 4,
   "giornoFisso2": -1,
   "saltati": [
