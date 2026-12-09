@@ -2183,7 +2183,7 @@ body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-o
 .regalo-aggiungi { width: 100%; justify-content: center; margin-top: 18px; background: var(--natale-rosso); }
 .regalo-aggiungi:disabled { background: var(--muted); opacity: .55; }
 
-/* il disegno del pacco: vasetti a piramide sul tronchetto, cellophane e fiocco */
+/* il disegno del pacco: vasetti a piramide sul tronchetto, confezione e fiocco */
 .pacco { --l: 250px; position: relative; width: var(--l); height: calc(var(--l) * 1.08); }
 .regalo-anteprima .pacco { --l: min(290px, calc(100vw - 84px)); }
 .pacco-dentro { position: absolute; left: 10%; right: 10%; bottom: 6%; top: 22%; display: flex; align-items: flex-end; justify-content: center; }
@@ -2194,7 +2194,7 @@ body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-o
 .pacco.con-pasta .pacco-fila img, .pacco.con-pasta .vasetto-vuoto { width: calc(var(--l) * .2); height: calc(var(--l) * .25); margin: 0 calc(var(--l) * -.025); }
 .vasetto-vuoto { display: grid; place-items: center; box-sizing: border-box; width: calc(var(--l) * .15) !important; height: calc(var(--l) * .2) !important; margin: calc(var(--l) * .045) calc(var(--l) * .01) 0 !important; border: 2px dashed rgba(82,104,47,.35); border-radius: 10px 10px 8px 8px; color: rgba(82,104,47,.5); font-weight: 900; font-size: 1.1rem; filter: none; }
 .pacco-tronco { width: 112%; height: calc(var(--l) * .07); margin-top: calc(var(--l) * .04); border-radius: 50% / 40%; background: linear-gradient(180deg, #d9b98d 0 35%, #7a5232 36% 100%); box-shadow: 0 6px 10px rgba(0,0,0,.18); }
-/* la pasta sta nello stesso cellophane, appoggiata dietro ai vasetti */
+/* la pasta sta nella stessa confezione, appoggiata dietro ai vasetti */
 .pacco-pasta { position: relative; z-index: 0; width: calc(var(--l) * .3); height: calc(var(--l) * .5); margin: 0 0 calc(var(--l) * .075) calc(var(--l) * -.15); object-fit: cover; border-radius: 10px 10px 6px 6px; box-shadow: 0 6px 12px rgba(0,0,0,.22); transform: rotate(7deg); transform-origin: 50% 100%; }
 .pacco-velo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .pacco-fiocco { position: absolute; left: 50%; top: 8%; width: 30%; transform: translateX(-50%); filter: drop-shadow(0 3px 3px rgba(0,0,0,.2)); z-index: 3; }

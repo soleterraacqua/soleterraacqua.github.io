@@ -5708,7 +5708,7 @@ function openInitialRoute() {
 // ---------- Natale (v95): pacchi regalo composti dal cliente ----------
 // 3, 4 o 5 conserve a scelta (anche uguali) a prezzo fisso: 18, 24 o 30 € (6 € a vasetto), la confezione e' in omaggio (08/12);
 // in piu' una pasta a scelta a 7 €,
-// chiusa dentro il cellophane con le conserve. I pacchi finiti restano in state.regali (anche ricaricando la pagina):
+// confezionata insieme alle conserve. I pacchi finiti restano in state.regali (anche ricaricando la pagina):
 // si ordinano da soli su WhatsApp oppure entrano nell'ordine della cassetta (riepilogo, messaggio e totale).
 const REGALO_TAGLI = [3, 4, 5];
 const PREZZI_REGALO = { 3: 18, 4: 24, 5: 30 };
@@ -5765,7 +5765,7 @@ const vasettiRegalo = r => Object.entries(r.conserve).filter(([, n]) => n > 0);
 const testoRegalo = r => `${r.quante} conserve: ${vasettiRegalo(r).map(([id, n]) => `${n > 1 ? `${n}× ` : ""}${conservaDaId(id)?.nome || id}`).join(", ")}${r.pasta ? ` + pasta ${nomePasta(r.pasta)}` : ""}`;
 const righeRegali = regali => regali.map((r, i) => `🎁 Pacco regalo${regali.length > 1 ? ` ${i + 1}` : ""} da ${testoRegalo(r)} (${money(prezzoRegalo(r))})`);
 
-// il disegno del pacco: vasetti a piramide sul tronchetto, la pasta accanto, il cellophane e il fiocco sopra
+// il disegno del pacco: vasetti a piramide sul tronchetto, la pasta accanto, la confezione e il fiocco sopra
 function disegnoPacco(r, piccolo = false) {
   const vasetti = vasettiRegalo(r).flatMap(([id, n]) => Array(n).fill(id));
   const posti = Array.from({ length: r.quante }, (_, i) => vasetti[i] || "");
