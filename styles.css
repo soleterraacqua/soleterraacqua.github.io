@@ -2145,7 +2145,7 @@ body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-o
 .regalo-passo h3 small.fatto { background: var(--green); color: var(--cream); }
 .regalo-aiuto { margin: -4px 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
 
-.regalo-tagli { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.regalo-tagli { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .regalo-tagli button { display: grid; justify-items: center; gap: 2px; padding: 12px 6px 11px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper); cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
 .regalo-tagli button strong { font: italic 700 1.9rem/1 Georgia, serif; color: var(--green-deep); }
 .regalo-tagli button span { font-size: .66rem; letter-spacing: .14em; font-weight: 900; color: var(--muted); }
@@ -2270,4 +2270,8 @@ body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-o
   .regalo-tagli button { padding-inline: 2px; }
   .regalo-tagli button span { letter-spacing: .04em; font-size: .6rem; }
   .regalo-tagli button small { font-size: .82rem; }
+}
+/* 09/12: con il pacco da 2 le caselle sono 4; sui telefoni piu' stretti (Fold chiuso, 280) due per riga */
+@media (max-width: 300px) {
+  .regalo-tagli { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

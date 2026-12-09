@@ -32,7 +32,7 @@ const PRESERVES_STORAGE_KEY = "sole-terra-acqua-conserve";
 // e' l'unico posto che vedono tutti i clienti. La dashboard lo riscrive su GitHub.
 // deve essere uguale al numero di CACHE_NAME in sw.js e al ?v= di app.js/styles.css in index.html:
 // si alzano tutti insieme a ogni pubblicazione
-const VERSIONE_SITO = 95;
+const VERSIONE_SITO = 96;
 const SITO_REPO = "soleterraacqua/soleterraacqua.github.io";
 const SETTIMANA_FILE = "settimana.json";
 const SETTIMANA_COPIA_KEY = "sole-terra-acqua-settimana";
@@ -5706,12 +5706,12 @@ function openInitialRoute() {
 }
 
 // ---------- Natale (v95): pacchi regalo composti dal cliente ----------
-// 3, 4 o 5 conserve a scelta (anche uguali) a prezzo fisso: 18, 24 o 30 € (6 € a vasetto), la confezione e' in omaggio (08/12);
+// 2, 3, 4 o 5 conserve a scelta (anche uguali) a prezzo fisso: 13, 18, 24 o 30 € (il pacco da 2 aggiunto il 09/12), la confezione e' in omaggio (08/12);
 // in piu' una pasta a scelta a 7 €,
 // confezionata insieme alle conserve. I pacchi finiti restano in state.regali (anche ricaricando la pagina):
 // si ordinano da soli su WhatsApp oppure entrano nell'ordine della cassetta (riepilogo, messaggio e totale).
-const REGALO_TAGLI = [3, 4, 5];
-const PREZZI_REGALO = { 3: 18, 4: 24, 5: 30 };
+const REGALO_TAGLI = [2, 3, 4, 5];
+const PREZZI_REGALO = { 2: 13, 3: 18, 4: 24, 5: 30 };
 const PREZZO_PASTA_REGALO = 7;
 const PASTE_REGALO = [
   { id: "paccheri-rigati", nome: "Paccheri rigati", info: "350 g" },
@@ -5756,7 +5756,7 @@ state.regali = (() => {
 })();
 const salvaRegali = () => { try { localStorage.setItem(REGALI_KEY, JSON.stringify(state.regali)); } catch (_) {} };
 const pezziRegalo = r => Object.values(r.conserve).reduce((somma, n) => somma + n, 0);
-// il pacco ha il suo prezzo fisso (18, 24 o 30 €), piu' la pasta se c'e'
+// il pacco ha il suo prezzo fisso (13, 18, 24 o 30 €), piu' la pasta se c'e'
 const prezzoRegalo = r => (PREZZI_REGALO[r.quante] || 0) + (r.pasta ? PREZZO_PASTA_REGALO : 0);
 const costoRegali = () => (state.regali || []).reduce((somma, r) => somma + prezzoRegalo(r), 0);
 const conservaDaId = id => CONSERVE.find(conserva => conserva.id === id);
@@ -5769,7 +5769,7 @@ const righeRegali = regali => regali.map((r, i) => `🎁 Pacco regalo${regali.le
 function disegnoPacco(r, piccolo = false) {
   const vasetti = vasettiRegalo(r).flatMap(([id, n]) => Array(n).fill(id));
   const posti = Array.from({ length: r.quante }, (_, i) => vasetti[i] || "");
-  const sotto = r.quante === 3 ? 2 : 3;
+  const sotto = r.quante <= 3 ? 2 : 3;   // 2 conserve: tutte e due sul tronchetto, la fila sopra resta vuota (nascosta)
   const file = [posti.slice(0, sotto), posti.slice(sotto)];
   const vasetto = id => id
     ? `<img src="${conservaDaId(id)?.foto || ""}" alt="">`
