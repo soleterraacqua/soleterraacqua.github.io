@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-08T15:44:59.676Z",
+  "aggiornato": "2026-12-15T08:30:34.000Z",
   "giorni": [
     "2026-12-18",
     "2026-12-23"
@@ -18,7 +18,7 @@
       "id": "cavolo-nero",
       "nome": "Cavolo nero",
       "peso": "600/700 g",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "massimo": 9,
       "foto": ""
