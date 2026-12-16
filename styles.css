@@ -2051,8 +2051,18 @@ html.leggero .invia-tasto { box-shadow: 0 0 0 5px rgba(37,211,102,.35); }
 .rubrica button small { color: var(--muted); font-size: .74rem; font-weight: 400; letter-spacing: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .rubrica-fatto { margin: 6px 0 0; color: var(--green); font-size: .74rem; font-weight: 700; letter-spacing: 0; }
 .rubrica-fatto[hidden] { display: none; }
-#modificaForm.solo-uova .mod-gruppo-cliente, #modificaForm.solo-olio .mod-gruppo-cliente, #modificaForm.solo-conserve .mod-gruppo-cliente { order: -2; }
+#modificaForm.solo-uova .mod-gruppo-cliente, #modificaForm.solo-olio .mod-gruppo-cliente, #modificaForm.solo-conserve .mod-gruppo-cliente, #modificaForm.solo-regali .mod-gruppo-cliente { order: -2; }
 #modificaForm.solo-uova .mod-gruppo-uova, #modificaForm.solo-olio .mod-gruppo-uova, #modificaForm.solo-conserve .mod-gruppo-conserve { order: -1; border-color: var(--green); box-shadow: 0 0 0 2px rgba(80, 105, 50, .18); }
+/* v97: i pacchi regalo chiesti su WhatsApp, composti da me nella scheda dell'ordine */
+#modificaForm.solo-regali .mod-gruppo-regali { order: -1; border-color: #b8322a; box-shadow: 0 0 0 2px rgba(184, 50, 42, .16); }
+.nuovo-ordine-regali { border-color: #b8322a; color: #b8322a; }
+.nuovo-ordine-regali span { color: #b8322a; }
+.mod-pacco-testa { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.mod-pacco-testa p { min-width: 0; margin: 0; }
+.mod-pacco-testa strong { display: block; color: var(--green-deep); font-size: .86rem; letter-spacing: .04em; }
+.mod-pacco-testa small { display: block; margin-top: 2px; color: var(--green); font-size: .8rem; font-weight: 800; }
+.mod-pacco-testa small.manca, .popup-conserve-card .mod-regali-rotti { color: var(--terracotta); font-weight: 800; }
+.mod-pacco-testa .elimina-action { flex-shrink: 0; min-height: 44px; }
 .rubrica-usa { margin: 4px 0 0 4px; min-height: 36px; padding: 0 12px; border: 1px solid var(--green); border-radius: 999px; background: #fff; color: var(--green); font-family: inherit; font-size: .7rem; font-weight: 900; letter-spacing: .08em; cursor: pointer; }
 
 /* =====================================================================

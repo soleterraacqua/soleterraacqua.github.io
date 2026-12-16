@@ -32,7 +32,7 @@ const PRESERVES_STORAGE_KEY = "sole-terra-acqua-conserve";
 // e' l'unico posto che vedono tutti i clienti. La dashboard lo riscrive su GitHub.
 // deve essere uguale al numero di CACHE_NAME in sw.js e al ?v= di app.js/styles.css in index.html:
 // si alzano tutti insieme a ogni pubblicazione
-const VERSIONE_SITO = 96;
+const VERSIONE_SITO = 97;
 const SITO_REPO = "soleterraacqua/soleterraacqua.github.io";
 const SETTIMANA_FILE = "settimana.json";
 const SETTIMANA_COPIA_KEY = "sole-terra-acqua-settimana";
@@ -1859,7 +1859,7 @@ function setupDatesAndTimes() {
   state.firmaGiorni = `${oggiLocale()}|${giorni.join()}`;
   aggiornaOrdiniAperti();
   // v95: con dei pacchi regalo nel carrello propongo il primo giorno in cui li consegno
-  const conRegali = (state.regali || []).length > 0;
+  const conRegali = (state.regali || []).length > 0 && !state.inserisco;   // v97: negli ordini che inserisco io il giorno lo decido io
   if (!giorni.includes(state.selectedDate)) state.selectedDate = (conRegali && giorni.find(giornoDeiRegali)) || giorni[0] || "";
   $("#dateChoices").innerHTML = giorni.length
     ? giorni.map((value, index) => {
@@ -2028,7 +2028,7 @@ function validateDelivery() {
     return false;
   }
   // v95: i pacchi regalo li consegno solo fino al 23 dicembre
-  if ((state.regali || []).length && !giornoDeiRegali(state.selectedDate)) {
+  if (!state.inserisco && (state.regali || []).length && !giornoDeiRegali(state.selectedDate)) {
     showToast(regaliChiusi() ? "Gli ordini dei pacchi regalo di Natale sono chiusi: togli i pacchi dal carrello per ordinare la cassetta." : `I pacchi regalo li consegno ${testoGiorniRegali()}: scegli uno di questi giorni.`, 6000);
     $("#dateChoices").scrollIntoView({ behavior: "smooth", block: "center" });
     return false;
@@ -2278,6 +2278,7 @@ function entraInserimento() {
   $("#inseriscoBanner").hidden = false;
   $("#confirmOrder").innerHTML = "SALVA IN DASHBOARD <span>→</span>";
   svuotaCarrello();
+  svuotaRegali();
   state.conserveProposte = true;   // niente popup delle conserve: le metto io se le ha chieste
   state.idOrdine = "";
   state.selectedTime = "";
@@ -2293,6 +2294,7 @@ function fineInserimento() {
   $("#inseriscoBanner").hidden = true;
   $("#confirmOrder").innerHTML = "INVIA L'ORDINE <span>→</span>";
   svuotaCarrello();
+  svuotaRegali();   // v97: se no i pacchi di questo cliente finivano nell'ordine del prossimo
   state.idOrdine = "";
   state.selectedTime = "";
   $("#deliveryForm").reset();
@@ -2388,7 +2390,7 @@ function inviaOrdine() {
   $("#successWhatsapp").href = whatsappUrl;
   showToast("Ultimo passo: su WhatsApp premi il tasto verde INVIA.", 6000);
   svuotaCarrello();
-  if (state.regali.length) { state.regali = []; salvaRegali(); renderRegalo(); }
+  if (state.regali.length) svuotaRegali();
 }
 
 // il cliente risponde "si', l'ho inviato": grazie e riepilogo della consegna
@@ -2649,7 +2651,10 @@ function renderGiorniFissi(fissi, saltati) {
 }
 
 function saltatiNellEditor() {
-  return $$("[data-giorno-fisso]").filter(input => !input.checked).map(input => input.dataset.giornoFisso);
+  // v97: l'elenco parte da domani: se avevo saltato oggi resta saltato, se no ripubblicando in quel giorno
+  // il sito si credeva in giorno di consegna e chiudeva gli ordini fino alle 13 (successo il 16/12)
+  const oggi = state.saltati.filter(giorno => giorno === oggiLocale());
+  return [...oggi, ...$$("[data-giorno-fisso]").filter(input => !input.checked).map(input => input.dataset.giornoFisso)];
 }
 
 // i giorni come sono scritti adesso nell'editor (anche se non ancora pubblicati)
@@ -3312,6 +3317,7 @@ function buildConfirmationUrl(order) {
     ...(senzaCassetta(order) && conserveDellOrdine(order).length ? [`🫙 Conserve: ${testoConserve(order)}.`] : []),
     ...(senzaCassetta(order) && Number(order.olio) > 0 ? [`🫒 Olio: ${latte(order.olio)}.`] : []),
     ...(uovaDellOrdine(order) ? [`🥚 Uova: ${uovaDellOrdine(order)}${order.uova.prezzo ? ` (${money(order.uova.prezzo)})` : ""}.`] : []),
+    ...regaliDellOrdine(order).map(riga => `${riga}.`),   // v97: i pacchi li posso aver composti io, li rileggo al cliente
     `💶 Totale ${money(order.total)}${order.area === "Viterbo" ? " (consegna gratuita)" : ` (consegna ${money(2.5)} inclusa)`}.`
   ];
   // v88: in grassetto a che punto e' con la conserva in omaggio (ogni ordine con la cassetta vale un punto, questo compreso)
@@ -3871,14 +3877,14 @@ function salvaUova(quante) {
 
 // v82: dalla dashboard cambio tutto dell'ordine: tocco la riga e si apre la scheda. Le voci stanno nella bozza
 // finche' non salvo; il totale si sposta solo della differenza, cosi' i prezzi di allora restano com'erano
-const modifica = { id: "", cassette: [], conserve: [], olio: 0, totaleToccato: false, prezzoUovaToccato: false, nuovo: null, tipoNuovo: "", soloUova: false };
+const modifica = { id: "", cassette: [], conserve: [], regali: [], regaliRotti: 0, olio: 0, totaleToccato: false, prezzoUovaToccato: false, nuovo: null, tipoNuovo: "", soloUova: false };
 const tondo = valore => Math.round(valore * 100) / 100;
 const chiaveScatola = nome => Object.keys(BOXES).find(chiave => BOXES[chiave].label === String(nome).toUpperCase()) || "media";
 const ordineInModifica = () => (modifica.nuovo?.id === modifica.id ? modifica.nuovo : state.orders.find(item => item.id === modifica.id));
 // v91: ordini senza cassetta (order.soloUova, nato con le sole uova): solo conserve, solo uova, o piu' cose insieme
 const senzaCassetta = order => Boolean(order.soloUova) && !cassetteDellOrdine(order).length;
 const testoConserve = order => conserveDellOrdine(order).map(item => `${item.quantita > 1 ? `${item.quantita}× ` : ""}${item.nome}`).join(", ");
-const coseSenzaCassetta = order => [conserveDellOrdine(order).length && "conserve", Number(order.olio) > 0 && "olio", uovaDellOrdine(order) && "uova"].filter(Boolean);
+const coseSenzaCassetta = order => [conserveDellOrdine(order).length && "conserve", regaliDellOrdine(order).length && "pacchi regalo", Number(order.olio) > 0 && "olio", uovaDellOrdine(order) && "uova"].filter(Boolean);
 function nomeCassette(order) {
   if (!senzaCassetta(order)) return order.box;
   const cose = coseSenzaCassetta(order);
@@ -3889,22 +3895,23 @@ function nomeCassette(order) {
 }
 // nei messaggi al cliente: "insieme alle conserve", "Com'erano le conserve?"
 const soloDi = order => (senzaCassetta(order) ? coseSenzaCassetta(order).join("+") || "altro" : "cassetta");
-const insiemeA = order => ({ cassetta: "alla cassetta", conserve: "alle conserve", olio: "all'olio", uova: "alle uova" }[soloDi(order)] || "al resto");
-const comeEra = order => ({ cassetta: "Com'era la cassetta?", conserve: "Com'erano le conserve?", olio: "Com'era l'olio?", uova: "Com'erano le uova?" }[soloDi(order)] || "Com'era il tuo ordine?");
+const insiemeA = order => ({ cassetta: "alla cassetta", conserve: "alle conserve", "pacchi regalo": "ai pacchi regalo", olio: "all'olio", uova: "alle uova" }[soloDi(order)] || "al resto");
+const comeEra = order => ({ cassetta: "Com'era la cassetta?", conserve: "Com'erano le conserve?", "pacchi regalo": "Com'erano i pacchi regalo?", olio: "Com'era l'olio?", uova: "Com'erano le uova?" }[soloDi(order)] || "Com'era il tuo ordine?");
 const fasceDiConsegna = () => [...FASCE_ORARIE, ...FASCIA_ZONE_VICINE].map(([dalle, alle]) => `${dalle}–${alle}`);
 const orarioScelto = () => ($("#modFascia").value === "altro" ? [$("#modDalle").value, $("#modAlle").value] : $("#modFascia").value.split("–"));
 
-function costoVoci({ cassette, conserve, olio, area, uova }) {
+function costoVoci({ cassette, conserve, regali, olio, area, uova }) {
   const scatole = cassette.reduce((somma, cassetta) => {
     const scatola = BOXES[chiaveScatola(cassetta.box)];
     const pezzi = cassetta.items.reduce((quanti, item) => quanti + (Number(item.quantity) || 0), 0);
     return somma + scatola.price + Math.max(0, pezzi - scatola.included) * 2;
   }, 0);
   const vasetti = conserve.reduce((somma, item) => somma + item.quantita * (CONSERVE.find(conserva => conserva.id === item.id)?.prezzo || 0), 0);
-  return scatole + vasetti + olio * prezzoLatta() + (LOCALITA.find(localita => localita.nome === area)?.costo || 0) + uova;
+  const pacchi = regali.reduce((somma, r) => somma + prezzoRegalo(r), 0);
+  return scatole + vasetti + pacchi + olio * prezzoLatta() + (LOCALITA.find(localita => localita.nome === area)?.costo || 0) + uova;
 }
 
-const vociDellOrdine = order => ({ cassette: cassetteDellOrdine(order), conserve: conserveDellOrdine(order), olio: Number(order.olio) || 0, area: order.area, uova: Number(order.uova?.prezzo) || 0 });
+const vociDellOrdine = order => ({ cassette: cassetteDellOrdine(order), conserve: conserveDellOrdine(order), regali: pacchiDaCambiare(order).pacchi, olio: Number(order.olio) || 0, area: order.area, uova: Number(order.uova?.prezzo) || 0 });
 
 function uovaDellaBozza() {
   const quantita = Math.max(0, Math.floor(Number($("#modUova").value) || 0));
@@ -3912,7 +3919,7 @@ function uovaDellaBozza() {
 }
 
 const totaleCalcolato = order => Math.max(0, tondo(Number(order.total || 0) - costoVoci(vociDellOrdine(order))
-  + costoVoci({ cassette: modifica.cassette, conserve: modifica.conserve, olio: modifica.olio, area: $("#modLocalita").value, uova: uovaDellaBozza().prezzo })));
+  + costoVoci({ cassette: modifica.cassette, conserve: modifica.conserve, regali: modifica.regali, olio: modifica.olio, area: $("#modLocalita").value, uova: uovaDellaBozza().prezzo })));
 
 function aggiornaTotaleModifica() {
   const order = ordineInModifica();
@@ -3956,12 +3963,55 @@ function disegnaVociModifica() {
   const altre = modifica.conserve.filter(item => !CONSERVE.some(conserva => conserva.id === item.id));
   $("#modConserve").innerHTML = [...CONSERVE, ...altre]
     .map(conserva => passoModifica(conserva.nome, modifica.conserve.find(item => item.id === conserva.id)?.quantita || 0, `c:${conserva.id}`)).join("");
+  disegnaPacchiModifica();
   $("#modOlio").innerHTML = passoModifica(`Latte d'olio da ${OLIO.litri} L`, modifica.olio, "olio");
   aggiornaTotaleModifica();
 }
 
+// v97: i pacchi regalo chiesti su WhatsApp li compongo io: da 2 a 5 conserve (anche uguali) e la pasta. Il prezzo
+// viene dal numero di conserve, come sul sito
+function disegnaPacchiModifica() {
+  const euro = valore => money(valore).replace(",00", "");
+  const massimo = Math.max(...REGALO_TAGLI);
+  $("#modRegaliPrezzi").textContent = `${REGALO_TAGLI.map(quante => `${quante} conserve ${euro(PREZZI_REGALO[quante])}`).join(", ")}. Con la pasta ${euro(PREZZO_PASTA_REGALO)} in più.`;
+  $("#modRegaliRotti").hidden = !modifica.regaliRotti;
+  $("#modRegali").innerHTML = modifica.regali.map((r, indice) => {
+    const pezzi = pezziRegalo(r);
+    const completo = Boolean(PREZZI_REGALO[pezzi]);
+    return `
+      <div class="mod-cassetta mod-pacco">
+        <div class="mod-pacco-testa">
+          <p><strong>🎁 PACCO${modifica.regali.length > 1 ? ` ${indice + 1}` : ""}</strong><small class="${completo ? "" : "manca"}">${completo
+            ? `${pezzi} conserve${r.pasta ? " + pasta" : ""} · ${money(prezzoRegalo(r))}`
+            : pezzi ? "Aggiungi almeno un'altra conserva" : `Scegli da ${REGALO_TAGLI[0]} a ${massimo} conserve`}</small></p>
+          <button type="button" class="elimina-action" data-mod-togli-pacco="${indice}" aria-label="Togli il pacco ${indice + 1}">TOGLI</button>
+        </div>
+        ${vasettiRegalo(r).map(([id, quante]) => passoModifica(conservaDaId(id)?.nome || id, quante, `r:${indice}:${id}`)).join("")}
+        ${pezzi < massimo ? `<label>AGGIUNGI UNA CONSERVA
+          <select data-mod-nuova-conserva="${indice}"><option value="">Scegli…</option>${CONSERVE.map(conserva => `<option value="${escapeHtml(conserva.id)}">${escapeHtml(conserva.nome)}</option>`).join("")}</select>
+        </label>` : `<p class="mod-vuoto">Il pacco è pieno: al massimo ${massimo} conserve.</p>`}
+        <label>PASTA NEL PACCO
+          <select data-mod-pasta="${indice}"><option value="">Senza pasta</option>${PASTE_REGALO.map(pasta => `<option value="${pasta.id}" ${pasta.id === r.pasta ? "selected" : ""}>${escapeHtml(pasta.nome)} · + ${money(PREZZO_PASTA_REGALO)}</option>`).join("")}</select>
+        </label>
+        ${completo ? `<button type="button" class="conferma-action" data-mod-pacco-uguale="${indice}">+ UN ALTRO PACCO UGUALE</button>` : ""}
+      </div>`;
+  }).join("") || `<p class="mod-vuoto">Nessun pacco regalo in questo ordine.</p>`;
+}
+
+function aggiungiAlPacco(pacco, id, delta) {
+  if (!pacco) return;
+  if (delta > 0 && pezziRegalo(pacco) >= Math.max(...REGALO_TAGLI)) {
+    showToast(`Un pacco ha al massimo ${Math.max(...REGALO_TAGLI)} conserve: per metterne altre aggiungi un altro pacco.`, 4500);
+    return;
+  }
+  pacco.conserve[id] = (pacco.conserve[id] || 0) + delta;
+  if (!(pacco.conserve[id] > 0)) delete pacco.conserve[id];
+  pacco.quante = pezziRegalo(pacco);
+}
+
 function cambiaVoceModifica(chiave, delta) {
   const [tipo, primo, secondo] = chiave.split(":");
+  if (tipo === "r") aggiungiAlPacco(modifica.regali[Number(primo)], secondo, delta);
   if (tipo === "olio") modifica.olio = Math.max(0, modifica.olio + delta);
   if (tipo === "c") {
     const conserva = CONSERVE.find(item => item.id === primo);
@@ -3983,7 +4033,11 @@ function apriModificaOrdine(orderId) {
   const order = modifica.nuovo?.id === orderId ? modifica.nuovo : state.orders.find(item => item.id === orderId);
   if (!order) return;
   if (order !== modifica.nuovo) modifica.nuovo = null;
+  const regali = pacchiDaCambiare(order);
+  if (modifica.nuovo && modifica.tipoNuovo === "regali") regali.pacchi.push({ quante: 0, conserve: {}, pasta: "" });   // il primo e' gia' pronto da riempire
   Object.assign(modifica, {
+    regali: regali.pacchi,
+    regaliRotti: regali.rotte,
     id: orderId,
     soloUova: Boolean(order.soloUova),
     cassette: cassetteDellOrdine(order).map(cassetta => ({ ...cassetta, items: cassetta.items.map(item => ({ ...item })) })),
@@ -3998,9 +4052,9 @@ function apriModificaOrdine(orderId) {
   const fasce = fasceDiConsegna();
   const [dalle = "", alle = ""] = orario.split("–");
   $("#modificaCodice").textContent = modifica.nuovo ? `NUOVO ORDINE #${order.id}` : `ORDINE #${order.id}`;
-  $("#modificaTitolo").innerHTML = modifica.nuovo ? `ORDINE <em id="modificaNome">${{ conserve: "DI SOLE CONSERVE", olio: "DI SOLO OLIO" }[modifica.tipoNuovo] || "DI SOLE UOVA"}</em>` : `MODIFICA <em id="modificaNome"></em>`;
+  $("#modificaTitolo").innerHTML = modifica.nuovo ? `ORDINE <em id="modificaNome">${{ conserve: "DI SOLE CONSERVE", olio: "DI SOLO OLIO", regali: "DI PACCHI REGALO" }[modifica.tipoNuovo] || "DI SOLE UOVA"}</em>` : `MODIFICA <em id="modificaNome"></em>`;
   if (!modifica.nuovo) $("#modificaNome").textContent = order.name;
-  ["uova", "conserve", "olio"].forEach(tipo => $("#modificaForm").classList.toggle(`solo-${tipo}`, Boolean(modifica.nuovo) && modifica.tipoNuovo === tipo));
+  ["uova", "conserve", "olio", "regali"].forEach(tipo => $("#modificaForm").classList.toggle(`solo-${tipo}`, Boolean(modifica.nuovo) && modifica.tipoNuovo === tipo));
   $("#modSalva").innerHTML = modifica.nuovo ? "SALVA L'ORDINE <span>→</span>" : "SALVA LE MODIFICHE <span>→</span>";
   $("#modNome").value = order.name || "";
   $("#modTelefono").value = order.phone || "";
@@ -4013,7 +4067,7 @@ function apriModificaOrdine(orderId) {
   $("#modOrarioLibero").hidden = $("#modFascia").value !== "altro";
   $("#modLocalita").innerHTML = opzioni(LOCALITA.map(localita => localita.nome), order.area || "Viterbo");
   $("#modIndirizzo").value = order.address || "";
-  $("#modNote").value = order.notes || "";
+  $("#modNote").value = regali.note;
   $("#modUova").value = uovaDellOrdine(order) || "";
   $("#modUovaPrezzo").value = uovaDellOrdine(order) && order.uova.prezzo ? prezzoInCifre(order.uova.prezzo) : "";
   $("#modStato").innerHTML = opzioni(["Confermato", "Consegnato"], order.status || "Confermato");
@@ -4024,7 +4078,7 @@ function apriModificaOrdine(orderId) {
   if (modifica.nuovo) $("#modNome").focus({ preventScroll: true });
 }
 
-// v88 e v91: ORDINE DI SOLE UOVA, DI SOLE CONSERVE o DI SOLO OLIO: la scheda dell'ordine, vuota e senza cassette; entra negli
+// v88, v91 e v97: ORDINE DI SOLE UOVA, DI SOLE CONSERVE, DI SOLO OLIO o DI PACCHI REGALO: la scheda dell'ordine, vuota e senza cassette; entra negli
 // ordini quando salvo. Se serve si possono mettere insieme conserve, olio, uova e anche una cassetta.
 function apriNuovoOrdineSenzaCassetta(tipo) {
   if (!isDashboardUnlocked()) return;
@@ -4036,7 +4090,7 @@ function apriNuovoOrdineSenzaCassetta(tipo) {
   modifica.nuovo = {
     id: nuovoCodiceOrdine(), name: "", phone: "", source: "", area: "Viterbo", address: "", notes: "",
     date: giorno, time: dalle, deliveryWindow: `${dalle}–${alle}`,
-    box: "", cassette: [], items: [], conserve: [], olio: 0, total: 0, status: "Confermato",
+    box: "", cassette: [], items: [], conserve: [], regali: [], olio: 0, total: 0, status: "Confermato",
     soloUova: true, daWhatsapp: true, inseritoDaMe: true
   };
   apriModificaOrdine(modifica.nuovo.id);
@@ -4086,11 +4140,17 @@ function salvaModifica() {
   const giorno = $("#modGiorno").value;
   const [dalle = "", alle = ""] = orarioScelto();
   const totaleScritto = Number($("#modTotale").value.trim().replace(",", "."));
+  const pienoOPasta = r => pezziRegalo(r) > 0 || Boolean(r.pasta);   // un pacco aggiunto e lasciato vuoto non conta
+  const regali = modifica.regali.filter(pienoOPasta);
+  const pacchettoCorto = modifica.regali.findIndex(r => pienoOPasta(r) && !PREZZI_REGALO[pezziRegalo(r)]);
   const errore = !nome ? ["#modNome", "Scrivi il nome del cliente."]
     : !/^\d{4}-\d{2}-\d{2}$/.test(giorno) ? ["#modGiorno", "Scegli il giorno di consegna."]
     : !dalle || (alle && alle <= dalle) ? ["#modDalle", "Controlla l'orario di consegna."]
     : modifica.totaleToccato && !(totaleScritto >= 0) ? ["#modTotale", "Scrivi il totale in cifre, per esempio 19,50."]
-    : !modifica.cassette.length && !uovaDellaBozza().quantita && !modifica.conserve.length && !modifica.olio ? (modifica.nuovo && modifica.tipoNuovo === "conserve"
+    : pacchettoCorto >= 0 ? [`[data-mod-nuova-conserva="${pacchettoCorto}"]`, `${modifica.regali.length > 1 ? `Il pacco regalo ${pacchettoCorto + 1}` : "Il pacco regalo"} va da ${REGALO_TAGLI[0]} a ${Math.max(...REGALO_TAGLI)} conserve: aggiungine ancora.`]
+    : !modifica.cassette.length && !uovaDellaBozza().quantita && !modifica.conserve.length && !modifica.olio && !regali.length ? (modifica.nuovo && modifica.tipoNuovo === "regali"
+      ? [$("[data-mod-nuova-conserva]") ? "[data-mod-nuova-conserva]" : "#modAggiungiPacco", `Scegli le conserve del pacco regalo (da ${REGALO_TAGLI[0]} a ${Math.max(...REGALO_TAGLI)}).`]
+      : modifica.nuovo && modifica.tipoNuovo === "conserve"
       ? ['#modConserve [data-delta="1"]', "Aggiungi almeno una conserva (o una cassetta)."]
       : modifica.nuovo && modifica.tipoNuovo === "olio" ? ['#modOlio [data-delta="1"]', "Aggiungi almeno una latta d'olio (o una cassetta)."]
       : ["#modUova", "Scrivi quante uova (o aggiungi una cassetta)."])
@@ -4123,6 +4183,7 @@ function salvaModifica() {
     cassette,
     items: cassette.flatMap(cassetta => cassetta.items),
     conserve: modifica.conserve,
+    regali: regali.map(r => ({ quante: pezziRegalo(r), conserve: { ...r.conserve }, pasta: r.pasta || "" })),
     olio: modifica.olio,
     status: $("#modStato").value,
     total: totale,
@@ -5129,6 +5190,24 @@ function setupEvents() {
       modifica.cassette.push({ box: "Media", items: [] });
       disegnaVociModifica();
     }
+    // v97: pacchi regalo
+    const togliPacco = event.target.closest("[data-mod-togli-pacco]");
+    if (togliPacco) {
+      modifica.regali.splice(Number(togliPacco.dataset.modTogliPacco), 1);
+      disegnaVociModifica();
+    }
+    const uguale = event.target.closest("[data-mod-pacco-uguale]");
+    if (uguale) {
+      const indice = Number(uguale.dataset.modPaccoUguale);
+      const pacco = modifica.regali[indice];
+      modifica.regali.splice(indice + 1, 0, { ...pacco, conserve: { ...pacco.conserve } });
+      disegnaVociModifica();
+      showToast(`Aggiunto un altro pacco uguale: ora sono ${modifica.regali.length}.`);
+    }
+    if (event.target.closest("#modAggiungiPacco")) {
+      modifica.regali.push({ quante: 0, conserve: {}, pasta: "" });
+      disegnaVociModifica();
+    }
     if (event.target.closest("#modRicalcola")) {
       modifica.totaleToccato = false;
       aggiornaTotaleModifica();
@@ -5145,6 +5224,16 @@ function setupEvents() {
     const product = nuova && PRODUCTS.find(item => item.id === nuova.value);
     if (product) {
       modifica.cassette[Number(nuova.dataset.modNuovaVerdura)].items.push({ id: product.id, name: product.name, weight: product.weight, emoji: product.emoji, quantity: 1 });
+      disegnaVociModifica();
+    }
+    const conserva = event.target.closest("[data-mod-nuova-conserva]");
+    if (conserva?.value) {
+      aggiungiAlPacco(modifica.regali[Number(conserva.dataset.modNuovaConserva)], conserva.value, 1);
+      disegnaVociModifica();
+    }
+    const pasta = event.target.closest("[data-mod-pasta]");
+    if (pasta) {
+      modifica.regali[Number(pasta.dataset.modPasta)].pasta = pasta.value;
       disegnaVociModifica();
     }
     if (event.target.id === "modFascia") $("#modOrarioLibero").hidden = event.target.value !== "altro";
@@ -5193,6 +5282,7 @@ function setupEvents() {
   $("#nuovoOrdineUova").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("uova"));
   $("#nuovoOrdineConserve").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("conserve"));
   $("#nuovoOrdineOlio").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("olio"));
+  $("#nuovoOrdineRegali").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("regali"));
   attivaRubrica($('#deliveryForm [name="fullName"]'), {
     attiva: () => state.inserisco && isDashboardUnlocked(),
     campi: () => ({ telefono: $('#deliveryForm [name="phone"]'), indirizzo: $('#deliveryForm [name="address"]') }),
@@ -5744,7 +5834,36 @@ const regaliDellOrdine = order => (Array.isArray(order.regali) && order.regali.l
   ? righeRegali(order.regali)
   : String(order.notes || "").split(" · ").filter(pezzo => pezzo.startsWith("🎁")));
 const noteSenzaRegali = order => String(order.notes || "").split(" · ").filter(pezzo => !pezzo.startsWith("🎁")).join(" · ");
-const noteConRegali = order => [...righeRegali(order.regali || []), order.notes || ""].filter(Boolean).join(" · ").slice(0, 500);
+const noteConRegali = order => [...righeRegali(order.regali || []), order.regali?.length ? noteSenzaRegali(order) : order.notes || ""].filter(Boolean).join(" · ").slice(0, 500);
+// v97: la riga scritta nelle note (ordini arrivati dal foglio Google) torna un pacco che posso cambiare; null se non e'
+// intera (le note arrivano al massimo di 500 caratteri). I nomi si cercano interi: in uno c'e' una virgola
+function regaloDallaRiga(riga) {
+  const parti = String(riga).replace(/\s+/g, " ").match(/^🎁 Pacco regalo(?: \d+)? da (\d+) conserve: (.+?)(?: \+ pasta (.+))? \([\d.,]+ ?€\)$/);
+  if (!parti) return null;
+  const conserve = {};
+  let resto = parti[2];
+  while (resto) {
+    const quante = resto.match(/^(\d+)× /);
+    if (quante) resto = resto.slice(quante[0].length);
+    const conserva = CONSERVE.find(voce => resto === voce.nome || resto.startsWith(`${voce.nome}, `));
+    if (!conserva) return null;
+    conserve[conserva.id] = (conserve[conserva.id] || 0) + Number(quante?.[1] || 1);
+    resto = resto.slice(conserva.nome.length).replace(/^, /, "");
+  }
+  const pasta = parti[3] ? PASTE_REGALO.find(voce => voce.nome === parti[3])?.id : "";
+  const pacco = { quante: Number(parti[1]), conserve, pasta };
+  return pasta !== undefined && pezziRegalo(pacco) === pacco.quante && PREZZI_REGALO[pacco.quante] ? pacco : null;
+}
+// i pacchi di un ordine da cambiare nella scheda, le note senza i pacchi e le righe che non si leggono per intero
+function pacchiDaCambiare(order) {
+  if (Array.isArray(order.regali) && order.regali.length) {
+    return { pacchi: order.regali.map(r => ({ ...r, conserve: { ...r.conserve } })), note: noteSenzaRegali(order), rotte: 0 };
+  }
+  const righe = regaliDellOrdine(order);
+  const letti = righe.map(regaloDallaRiga);
+  const rotte = righe.filter((_, indice) => !letti[indice]).map(riga => riga.replace(/^🎁 ?/, ""));
+  return { pacchi: letti.filter(Boolean), note: [...rotte, noteSenzaRegali(order)].filter(Boolean).join(" · "), rotte: rotte.length };
+}
 const regalo = { quante: 3, conserve: {}, pasta: "" };
 state.regali = (() => {
   try {
@@ -5755,6 +5874,13 @@ state.regali = (() => {
   } catch (_) { return []; }
 })();
 const salvaRegali = () => { try { localStorage.setItem(REGALI_KEY, JSON.stringify(state.regali)); } catch (_) {} };
+function svuotaRegali() {
+  state.regali = [];
+  regalo.conserve = {};
+  regalo.pasta = "";
+  salvaRegali();
+  renderRegalo();
+}
 const pezziRegalo = r => Object.values(r.conserve).reduce((somma, n) => somma + n, 0);
 // il pacco ha il suo prezzo fisso (13, 18, 24 o 30 €), piu' la pasta se c'e'
 const prezzoRegalo = r => (PREZZI_REGALO[r.quante] || 0) + (r.pasta ? PREZZO_PASTA_REGALO : 0);
@@ -5869,7 +5995,7 @@ function renderListaRegali() {
 function renderRegaloCarrello() {
   const blocco = $("#regaloCarrello");
   if (!blocco) return;
-  blocco.hidden = regaliChiusi() || !conserveInVendita().length;
+  blocco.hidden = (regaliChiusi() && !state.inserisco) || !conserveInVendita().length;
   $("#regaloCarrelloLista").innerHTML = state.regali.map((r, i) => `
     <div class="regalo-fatto">
       ${disegnoPacco(r, true)}

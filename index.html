@@ -29,7 +29,7 @@
   <meta name="apple-mobile-web-app-title" content="Sole Terra Acqua">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preload" href="assets/fonts/josefin-sans-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=96">
+  <link rel="stylesheet" href="styles.css?v=97">
 </head>
 <body class="natale">
   <div class="app-shell">
@@ -733,6 +733,7 @@
 
         <div class="nuovi-ordini">
           <button type="button" class="primary-button nuovo-ordine-whatsapp" id="nuovoOrdineWhatsapp">+ AGGIUNGI UN ORDINE ARRIVATO SU WHATSAPP <span>→</span></button>
+          <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova nuovo-ordine-regali" id="nuovoOrdineRegali">🎁 + ORDINE DI PACCHI REGALO <span>→</span></button>
           <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova" id="nuovoOrdineConserve">🫙 + ORDINE DI SOLE CONSERVE <span>→</span></button>
           <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova" id="nuovoOrdineOlio">🫒 + ORDINE DI SOLO OLIO <span>→</span></button>
           <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova" id="nuovoOrdineUova">🥚 + ORDINE DI SOLE UOVA <span>→</span></button>
@@ -1221,6 +1222,13 @@
           <legend>CONSERVE</legend>
           <div id="modConserve"></div>
         </fieldset>
+        <fieldset class="mod-gruppo mod-gruppo-regali">
+          <legend>PACCHI REGALO</legend>
+          <p class="mod-vuoto" id="modRegaliPrezzi"></p>
+          <p class="mod-vuoto mod-regali-rotti" id="modRegaliRotti" hidden>Un pacco di questo ordine è arrivato scritto a metà: quello che c'è lo trovi nelle note. Controlla il messaggio WhatsApp del cliente.</p>
+          <div id="modRegali"></div>
+          <button class="conferma-action" type="button" id="modAggiungiPacco">+ AGGIUNGI UN PACCO REGALO</button>
+        </fieldset>
         <fieldset class="mod-gruppo mod-gruppo-uova">
           <legend>OLIO E UOVA</legend>
           <div id="modOlio"></div>
@@ -1346,6 +1354,6 @@
   </a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=96"></script>
+  <script src="app.js?v=97"></script>
 </body>
 </html>
