@@ -1,19 +1,18 @@
 {
-  "aggiornato": "2026-12-16T14:31:14.000Z",
+  "aggiornato": "2026-12-20T22:39:41.240Z",
   "giorni": [
-    "2026-12-18",
     "2026-12-23"
   ],
   "giornoFisso": 5,
   "giornoFisso2": 3,
   "saltati": [
-    "2026-12-16",
     "2026-12-25",
     "2026-12-30",
     "2027-01-01",
     "2027-01-06",
     "2027-01-08",
-    "2027-01-13"
+    "2027-01-13",
+    "2027-01-15"
   ],
   "prodotti": [
     {
@@ -113,7 +112,7 @@
       "id": "scarola-riccia",
       "nome": "Scarola riccia",
       "peso": "1 - 2 cespi",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "foto": ""
     },
@@ -161,7 +160,7 @@
       "id": "cardi",
       "nome": "Cardi",
       "peso": "1 mazzo",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "foto": ""
     },
@@ -194,7 +193,7 @@
       "id": "verza",
       "nome": "Verza",
       "peso": "1 pz",
-      "disponibile": false,
+      "disponibile": true,
       "unoSolo": false,
       "foto": ""
     },
@@ -202,7 +201,7 @@
       "id": "cavolfiore",
       "nome": "Cavolfiore",
       "peso": "1 pz",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "foto": ""
     },
@@ -290,7 +289,7 @@
       "id": "broccolo-siciliano",
       "nome": "Broccolo siciliano",
       "peso": "1 pz",
-      "disponibile": true,
+      "disponibile": false,
       "unoSolo": false,
       "foto": ""
     },
