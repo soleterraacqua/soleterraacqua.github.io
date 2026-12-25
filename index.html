@@ -29,7 +29,7 @@
   <meta name="apple-mobile-web-app-title" content="Sole Terra Acqua">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preload" href="assets/fonts/josefin-sans-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=97">
+  <link rel="stylesheet" href="styles.css?v=98">
 </head>
 <body class="natale">
   <div class="app-shell">
@@ -45,7 +45,6 @@
       <nav class="desktop-nav" aria-label="Navigazione principale">
         <a href="#home" data-view-link="home">HOME</a>
         <a href="#storia" data-home-anchor="storia">CHI SONO</a>
-        <a href="#regali" data-home-anchor="regali" class="nav-regali">🎁 REGALI</a>
         <a href="#conserve" data-home-anchor="conserve">CONSERVE</a>
         <a href="#componi" data-view-link="builder">COMPONI LA CASSETTA</a>
         <a href="#contatti" data-home-anchor="contatti">CONTATTI</a>
@@ -67,7 +66,6 @@
       <nav>
         <a href="#home" data-view-link="home"><span>01</span> Home</a>
         <a href="#storia" data-home-anchor="storia"><span>02</span> Chi sono</a>
-        <a href="#regali" data-home-anchor="regali"><span>🎁</span> Pacchi regalo di Natale</a>
         <a href="#conserve" data-home-anchor="conserve"><span>03</span> Le mie conserve</a>
         <a href="#componi" data-view-link="builder"><span>04</span> Componi la cassetta</a>
         <a href="#contatti" data-home-anchor="contatti"><span>05</span> Contatti</a>
@@ -212,14 +210,11 @@
               <span aria-hidden="true">→</span>
             </button>
             <div class="hero-extra">
-              <!-- NATALE (v95): i pacchi regalo SOPRA le conserve (le conserve restano, non al loro posto) -->
-              <a class="hero-conserve hero-regali" href="#regali" data-home-anchor="regali">
-                <span class="hero-regali-foto" aria-hidden="true">
-                  <img src="assets/natale/pacco-cielo.webp" alt="" width="360" height="360">
-                </span>
-                <span class="hero-conserve-testo"><small>NATALE</small><strong>PACCHI REGALO</strong><span>Componi il tuo pacco</span></span>
-                <span class="hero-conserve-freccia" aria-hidden="true">→</span>
-              </a>
+              <!-- v98: finito Natale, al posto dei pacchi regalo l'avviso della pausa (le conserve restano sotto) -->
+              <div class="hero-conserve hero-pausa" role="note">
+                <span class="hero-pausa-icona" aria-hidden="true">🎄</span>
+                <span class="hero-conserve-testo"><small>BUONE FESTE</small><strong>IN PAUSA FINO A GENNAIO</strong><span>Le comunicazioni le mando nel gruppo WhatsApp</span></span>
+              </div>
               <a class="hero-conserve" href="#conserve" data-home-anchor="conserve">
                 <span class="hero-conserve-vasetti" aria-hidden="true">
                   <img src="assets/conserve-vasetti-hero.webp" alt="" width="305" height="285">
@@ -240,50 +235,6 @@
           <div><span>02</span><p><strong>ZERO SPRECHI</strong><small>Scegli solo ciò che ami</small></p></div>
           <div><span>03</span><p><strong>FILIERA CORTA</strong><small>Direttamente dal campo</small></p></div>
           <div class="trust-pagamento"><span aria-hidden="true">€</span><p><strong>PAGHI ALLA CONSEGNA</strong><small>Prenoti senza pagare nulla</small></p></div>
-        </section>
-
-        <!-- NATALE (v95): pacchi regalo composti dal cliente -->
-        <section class="regali section-wrap" id="regali" aria-labelledby="regaliTitolo">
-          <div class="section-heading regali-testa reveal">
-            <div>
-              <p class="eyebrow">🎄 NATALE · PACCHI REGALO</p>
-              <h2 id="regaliTitolo">IL TUO PACCO,<br><em>COME LO VUOI TU.</em></h2>
-            </div>
-            <p>Scegli quante conserve e quali, e se vuoi aggiungi la pasta. Il pacco lo preparo io a mano e ti arriva già pronto da regalare, confezionato con il fiocco rosso.</p>
-          </div>
-          <div class="regali-corpo">
-            <figure class="regali-foto reveal">
-              <img src="assets/natale/pacco-regalo.webp" alt="Pacco regalo confezionato con le conserve Sole Terra Acqua e il fiocco rosso, accanto a un pacco di pasta" loading="lazy" width="900" height="1200">
-              <figcaption><strong>Il pacco vero</strong>, come te lo preparo io. Se aggiungi la pasta, la confeziono insieme alle conserve.</figcaption>
-            </figure>
-            <div class="regalo-compositore reveal" id="regaloCompositore">
-              <div class="regalo-anteprima" id="regaloAnteprima" aria-hidden="true"></div>
-              <div class="regalo-totale"><span id="regaloRiassunto"></span><strong id="regaloPrezzo"></strong></div>
-              <div class="regalo-passo">
-                <h3><span>1</span> QUANTE CONSERVE?</h3>
-                <div class="regalo-tagli" id="regaloTagli" role="radiogroup" aria-label="Quante conserve nel pacco"></div>
-              </div>
-              <div class="regalo-passo">
-                <h3><span>2</span> SCEGLI LE CONSERVE <small id="regaloContatore"></small></h3>
-                <p class="regalo-aiuto">Anche più vasetti uguali. <strong>2 conserve 13 €, 3 conserve 18 €, 4 conserve 24 €, 5 conserve 30 €</strong>, qualunque scegli: <strong>la confezione regalo te la faccio io, in omaggio</strong>.</p>
-                <div class="regalo-conserve" id="regaloConserve"></div>
-              </div>
-              <div class="regalo-passo">
-                <h3><span>3</span> VUOI ANCHE LA PASTA?</h3>
-                <p class="regalo-aiuto">La pasta biologica di <strong>Biologica Gila</strong>, azienda agricola di Bomarzo · <strong>+ 7 €</strong> · la chiudo dentro il pacco.</p>
-                <ul class="regalo-pasta-info">
-                  <li><b>🌾 Grano antico Senatore Cappelli</b>, varietà del 1915 rimasta com'era, coltivato bio da loro.</li>
-                  <li><b>🪨 Macinato a pietra</b>: usano solo il semolato, il cuore del chicco.</li>
-                  <li><b>🌿 Glutine meno tenace</b> di quello dei grani moderni, selezionati per averlo forte.</li>
-                  <li><b>⏳ Trafilata al bronzo ed essiccata lentamente</b>: ruvida, tiene bene il sugo.</li>
-                </ul>
-                <p class="regalo-aiuto regalo-allergeni">Contiene glutine (non adatta ai celiaci). Tagliolini, fettuccine e fili dell'anima sono all'uovo; i fili dell'anima sono di grani teneri antichi.</p>
-                <div class="regalo-paste" id="regaloPaste" role="radiogroup" aria-label="Pasta nel pacco"></div>
-              </div>
-              <button class="primary-button regalo-aggiungi" id="regaloAggiungi" type="button"></button>
-              <div class="regalo-lista" id="regaloLista" hidden></div>
-            </div>
-          </div>
         </section>
 
         <section class="story section-wrap" id="storia">
@@ -534,19 +485,6 @@
                 </div>
                 <div class="conserve-carrello-griglia" id="conserveCarrelloGriglia"></div>
               </div>
-              <!-- NATALE (v95): il pacco regalo si compone anche qui, dopo la cassetta, in una finestra sopra -->
-              <div class="regalo-carrello" id="regaloCarrello" hidden>
-                <div class="regalo-carrello-head">
-                  <img src="assets/natale/pacco-cielo.webp" alt="" width="88" height="88" loading="lazy">
-                  <div>
-                    <small>DA METTERE SOTTO L'ALBERO 🎄</small>
-                    <h3>AGGIUNGI UN <em>PACCO REGALO</em></h3>
-                    <p>Da 2 a 5 conserve a scelta: <strong>13, 18, 24 o 30 €</strong>, e <strong>la confezione te la faccio io, in omaggio</strong>. Se vuoi, anche la pasta dentro. Arriva insieme alla cassetta.</p>
-                  </div>
-                </div>
-                <div class="regalo-carrello-lista" id="regaloCarrelloLista"></div>
-                <button type="button" class="primary-button regalo-carrello-apri" id="regaloCarrelloApri">COMPONI UN PACCO REGALO <span>+</span></button>
-              </div>
               <div class="seconda-cassetta" id="secondaCassetta" hidden>
                 <div class="seconda-cassetta-testo">
                   <small>PER CHI NE HA BISOGNO</small>
@@ -733,7 +671,6 @@
 
         <div class="nuovi-ordini">
           <button type="button" class="primary-button nuovo-ordine-whatsapp" id="nuovoOrdineWhatsapp">+ AGGIUNGI UN ORDINE ARRIVATO SU WHATSAPP <span>→</span></button>
-          <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova nuovo-ordine-regali" id="nuovoOrdineRegali">🎁 + ORDINE DI PACCHI REGALO <span>→</span></button>
           <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova" id="nuovoOrdineConserve">🫙 + ORDINE DI SOLE CONSERVE <span>→</span></button>
           <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova" id="nuovoOrdineOlio">🫒 + ORDINE DI SOLO OLIO <span>→</span></button>
           <button type="button" class="primary-button nuovo-ordine-whatsapp nuovo-ordine-uova" id="nuovoOrdineUova">🥚 + ORDINE DI SOLE UOVA <span>→</span></button>
@@ -1324,14 +1261,6 @@
     </div>
   </div>
 
-  <div class="popup-conserve popup-regalo" id="popupRegalo" hidden>
-    <div class="popup-conserve-card" role="dialog" aria-modal="true" aria-labelledby="popupRegaloTitolo">
-      <button class="popup-regalo-chiudi" type="button" id="popupRegaloChiudi" aria-label="Chiudi e torna alla cassetta">×</button>
-      <h2 id="popupRegaloTitolo">IL TUO <em>PACCO REGALO</em></h2>
-      <div class="popup-regalo-corpo" id="popupRegaloCorpo"></div>
-    </div>
-  </div>
-
   <div class="popup-conserve" id="popupConserve" hidden>
     <div class="popup-conserve-card" role="dialog" aria-modal="true" aria-labelledby="popupConserveTitolo">
       <span class="popup-conserve-esclamativo" aria-hidden="true">!</span>
@@ -1354,6 +1283,6 @@
   </a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=97"></script>
+  <script src="app.js?v=98"></script>
 </body>
 </html>

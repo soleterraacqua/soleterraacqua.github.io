@@ -32,7 +32,7 @@ const PRESERVES_STORAGE_KEY = "sole-terra-acqua-conserve";
 // e' l'unico posto che vedono tutti i clienti. La dashboard lo riscrive su GitHub.
 // deve essere uguale al numero di CACHE_NAME in sw.js e al ?v= di app.js/styles.css in index.html:
 // si alzano tutti insieme a ogni pubblicazione
-const VERSIONE_SITO = 97;
+const VERSIONE_SITO = 98;
 const SITO_REPO = "soleterraacqua/soleterraacqua.github.io";
 const SETTIMANA_FILE = "settimana.json";
 const SETTIMANA_COPIA_KEY = "sole-terra-acqua-settimana";
@@ -4068,6 +4068,7 @@ function apriModificaOrdine(orderId) {
   $("#modLocalita").innerHTML = opzioni(LOCALITA.map(localita => localita.nome), order.area || "Viterbo");
   $("#modIndirizzo").value = order.address || "";
   $("#modNote").value = regali.note;
+  $(".mod-gruppo-regali").hidden = !REGALI_IN_VENDITA && !modifica.regali.length && !modifica.regaliRotti;
   $("#modUova").value = uovaDellOrdine(order) || "";
   $("#modUovaPrezzo").value = uovaDellOrdine(order) && order.uova.prezzo ? prezzoInCifre(order.uova.prezzo) : "";
   $("#modStato").innerHTML = opzioni(["Confermato", "Consegnato"], order.status || "Confermato");
@@ -5282,7 +5283,6 @@ function setupEvents() {
   $("#nuovoOrdineUova").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("uova"));
   $("#nuovoOrdineConserve").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("conserve"));
   $("#nuovoOrdineOlio").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("olio"));
-  $("#nuovoOrdineRegali").addEventListener("click", () => apriNuovoOrdineSenzaCassetta("regali"));
   attivaRubrica($('#deliveryForm [name="fullName"]'), {
     attiva: () => state.inserisco && isDashboardUnlocked(),
     campi: () => ({ telefono: $('#deliveryForm [name="phone"]'), indirizzo: $('#deliveryForm [name="address"]') }),
@@ -5813,6 +5813,10 @@ const PASTE_REGALO = [
   { id: "fili-anima", nome: "Fili dell'anima", info: "all'uovo · 250 g" }
 ];
 const REGALI_KEY = "sole-terra-acqua-regali";
+// v98 (25/12): Natale finito, i pacchi regalo non si vendono piu'. Restano solo per leggere e cambiare gli ordini che li hanno;
+// i pacchi rimasti nel carrello di un cliente si cancellano (se no entrerebbero nel totale e nel messaggio).
+// Per il prossimo Natale: true, e rimettere in index.html la sezione #regali, il riquadro #regaloCarrello e #popupRegalo
+const REGALI_IN_VENDITA = false;
 // i pacchi li consegno dal 10 al 23 dicembre 2026 (giovedi' 10, venerdi' 18, mercoledi' 23), nei giorni delle cassette
 const GIORNI_REGALI = { da: "2026-12-10", a: "2026-12-23" };
 const giornoDeiRegali = giorno => Boolean(giorno) && giorno >= GIORNI_REGALI.da && giorno <= GIORNI_REGALI.a;
@@ -5866,6 +5870,10 @@ function pacchiDaCambiare(order) {
 }
 const regalo = { quante: 3, conserve: {}, pasta: "" };
 state.regali = (() => {
+  if (!REGALI_IN_VENDITA) {
+    try { localStorage.removeItem(REGALI_KEY); } catch (_) {}
+    return [];
+  }
   try {
     const salvati = JSON.parse(localStorage.getItem(REGALI_KEY) || "[]");
     return Array.isArray(salvati) ? salvati.filter(r => REGALO_TAGLI.includes(r?.quante) && r.conserve)

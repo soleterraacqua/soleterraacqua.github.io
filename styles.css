@@ -2285,3 +2285,18 @@ body.natale { --natale-rosso: #b8322a; --natale-rosso-scuro: #8e241e; --natale-o
 @media (max-width: 300px) {
   .regalo-tagli { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* v98: finito Natale, nell'apertura l'avviso della pausa al posto dei pacchi regalo (stessa casella, non si tocca) */
+.hero-pausa { padding-left: 86px; border-color: rgba(255,214,140,.9); background: linear-gradient(180deg, #fffaf0 0%, #f9e9d0 100%); cursor: default; }
+.hero-pausa::before { border-color: rgba(255,214,140,.55); }
+.hero-pausa:hover { transform: none; box-shadow: 0 14px 30px rgba(0,0,0,.24); }
+.hero-pausa-icona { position: absolute; left: 14px; top: 50%; display: grid; place-items: center; width: 56px; height: 56px; transform: translateY(-50%) rotate(-4deg); border-radius: 16px; border: 3px solid #fffaf0; background: #b8322a; box-shadow: 0 8px 18px rgba(0,0,0,.28); font-size: 1.65rem; line-height: 1; }
+.hero-pausa .hero-conserve-testo small { background: #b8322a; }
+.hero-pausa .hero-conserve-testo strong, .hero-pausa .hero-conserve-testo span { white-space: normal; }
+.hero-pausa .hero-conserve-testo span { line-height: 1.3; }
+@media (max-width: 700px) {
+  .hero-pausa { padding-left: 74px; }
+  .hero-pausa-icona { left: 11px; width: 50px; height: 50px; font-size: 1.45rem; }
+}
+@media (max-width: 300px) { .hero-pausa .hero-conserve-testo small { display: none; } }   /* sul Fold chiuso l'apertura resta alta come prima */
+.mod-gruppo[hidden] { display: none; }
